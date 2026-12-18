@@ -11,88 +11,152 @@
     "bridge_vs_junction": {
       "total": 10,
       "correct": 10,
-      "accuracy": 1.0
+      "accuracy": 1.0,
+      "wilson_ci_95": {
+        "low": 0.7225,
+        "high": 1.0
+      }
     },
     "component_audit": {
       "total": 10,
       "correct": 10,
-      "accuracy": 1.0
+      "accuracy": 1.0,
+      "wilson_ci_95": {
+        "low": 0.7225,
+        "high": 1.0
+      }
     },
     "counterfactual_pair": {
       "total": 10,
       "correct": 10,
-      "accuracy": 1.0
+      "accuracy": 1.0,
+      "wilson_ci_95": {
+        "low": 0.7225,
+        "high": 1.0
+      }
     },
     "equivalent_resistance": {
       "total": 10,
       "correct": 10,
-      "accuracy": 1.0
+      "accuracy": 1.0,
+      "wilson_ci_95": {
+        "low": 0.7225,
+        "high": 1.0
+      }
     },
     "fault_diagnosis": {
       "total": 10,
       "correct": 10,
-      "accuracy": 1.0
+      "accuracy": 1.0,
+      "wilson_ci_95": {
+        "low": 0.7225,
+        "high": 1.0
+      }
     },
     "state_propagation": {
       "total": 10,
       "correct": 10,
-      "accuracy": 1.0
+      "accuracy": 1.0,
+      "wilson_ci_95": {
+        "low": 0.7225,
+        "high": 1.0
+      }
     },
     "whole_system": {
       "total": 10,
       "correct": 10,
-      "accuracy": 1.0
+      "accuracy": 1.0,
+      "wilson_ci_95": {
+        "low": 0.7225,
+        "high": 1.0
+      }
     }
   },
   "by_difficulty": {
     "easy": {
       "total": 28,
       "correct": 28,
-      "accuracy": 1.0
+      "accuracy": 1.0,
+      "wilson_ci_95": {
+        "low": 0.8794,
+        "high": 1.0
+      }
     },
     "hard": {
       "total": 21,
       "correct": 21,
-      "accuracy": 1.0
+      "accuracy": 1.0,
+      "wilson_ci_95": {
+        "low": 0.8454,
+        "high": 1.0
+      }
     },
     "medium": {
       "total": 21,
       "correct": 21,
-      "accuracy": 1.0
+      "accuracy": 1.0,
+      "wilson_ci_95": {
+        "low": 0.8454,
+        "high": 1.0
+      }
     }
   },
   "by_degradation": {
     "clean": {
       "total": 28,
       "correct": 28,
-      "accuracy": 1.0
+      "accuracy": 1.0,
+      "wilson_ci_95": {
+        "low": 0.8794,
+        "high": 1.0
+      }
     },
     "low_contrast_fax": {
       "total": 19,
       "correct": 19,
-      "accuracy": 1.0
+      "accuracy": 1.0,
+      "wilson_ci_95": {
+        "low": 0.8318,
+        "high": 1.0
+      }
     },
     "mobile_photo": {
       "total": 13,
       "correct": 13,
-      "accuracy": 1.0
+      "accuracy": 1.0,
+      "wilson_ci_95": {
+        "low": 0.7719,
+        "high": 1.0
+      }
     },
     "office_scan": {
       "total": 10,
       "correct": 10,
-      "accuracy": 1.0
+      "accuracy": 1.0,
+      "wilson_ci_95": {
+        "low": 0.7225,
+        "high": 1.0
+      }
     }
   },
   "by_label_mode": {
     "annotated": {
       "total": 16,
       "correct": 16,
-      "accuracy": 1.0
+      "accuracy": 1.0,
+      "wilson_ci_95": {
+        "low": 0.8064,
+        "high": 1.0
+      }
     },
     "symbol_only": {
       "total": 54,
       "correct": 54,
-      "accuracy": 1.0
+      "accuracy": 1.0,
+      "wilson_ci_95": {
+        "low": 0.9336,
+        "high": 1.0
+      }
     }
   },
   "invariance_pairs_evaluated": 7,
@@ -1150,5 +1214,12 @@
       "invariance_partner_id": null,
       "error": null
     }
-  ]
+  ],
+  "correct_count": 70,
+  "unscorable_count": 0,
+  "unscorable_rate": 0.0,
+  "wilson_ci_95": {
+    "low": 0.948,
+    "high": 1.0
+  }
 }

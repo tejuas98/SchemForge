@@ -1,0 +1,16 @@
+name: Render Keepwarm
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+jobs:
+  ping-healthz:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Ping SchemForge Live Studio health endpoint
+        run: |
+          curl -fsS --max-time 60 --retry 2 --retry-delay 5 https://schemforge-visual-task-factory.onrender.com/healthz
+          echo ""

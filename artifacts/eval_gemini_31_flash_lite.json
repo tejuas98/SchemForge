@@ -11,73 +11,125 @@
     "bridge_vs_junction": {
       "total": 2,
       "correct": 2,
-      "accuracy": 1.0
+      "accuracy": 1.0,
+      "wilson_ci_95": {
+        "low": 0.3424,
+        "high": 1.0
+      }
     },
     "component_audit": {
       "total": 2,
       "correct": 2,
-      "accuracy": 1.0
+      "accuracy": 1.0,
+      "wilson_ci_95": {
+        "low": 0.3424,
+        "high": 1.0
+      }
     },
     "counterfactual_pair": {
       "total": 2,
       "correct": 2,
-      "accuracy": 1.0
+      "accuracy": 1.0,
+      "wilson_ci_95": {
+        "low": 0.3424,
+        "high": 1.0
+      }
     },
     "equivalent_resistance": {
       "total": 2,
       "correct": 2,
-      "accuracy": 1.0
+      "accuracy": 1.0,
+      "wilson_ci_95": {
+        "low": 0.3424,
+        "high": 1.0
+      }
     },
     "fault_diagnosis": {
       "total": 2,
       "correct": 2,
-      "accuracy": 1.0
+      "accuracy": 1.0,
+      "wilson_ci_95": {
+        "low": 0.3424,
+        "high": 1.0
+      }
     },
     "state_propagation": {
       "total": 2,
       "correct": 2,
-      "accuracy": 1.0
+      "accuracy": 1.0,
+      "wilson_ci_95": {
+        "low": 0.3424,
+        "high": 1.0
+      }
     },
     "whole_system": {
       "total": 2,
       "correct": 0,
-      "accuracy": 0.0
+      "accuracy": 0.0,
+      "wilson_ci_95": {
+        "low": 0.0,
+        "high": 0.6576
+      }
     }
   },
   "by_difficulty": {
     "easy": {
       "total": 14,
       "correct": 12,
-      "accuracy": 0.8571
+      "accuracy": 0.8571,
+      "wilson_ci_95": {
+        "low": 0.6006,
+        "high": 0.9599
+      }
     }
   },
   "by_degradation": {
     "clean": {
       "total": 5,
       "correct": 4,
-      "accuracy": 0.8
+      "accuracy": 0.8,
+      "wilson_ci_95": {
+        "low": 0.3755,
+        "high": 0.9638
+      }
     },
     "low_contrast_fax": {
       "total": 2,
       "correct": 2,
-      "accuracy": 1.0
+      "accuracy": 1.0,
+      "wilson_ci_95": {
+        "low": 0.3424,
+        "high": 1.0
+      }
     },
     "mobile_photo": {
       "total": 7,
       "correct": 6,
-      "accuracy": 0.8571
+      "accuracy": 0.8571,
+      "wilson_ci_95": {
+        "low": 0.4869,
+        "high": 0.9743
+      }
     }
   },
   "by_label_mode": {
     "annotated": {
       "total": 2,
       "correct": 2,
-      "accuracy": 1.0
+      "accuracy": 1.0,
+      "wilson_ci_95": {
+        "low": 0.3424,
+        "high": 1.0
+      }
     },
     "symbol_only": {
       "total": 12,
       "correct": 10,
-      "accuracy": 0.8333
+      "accuracy": 0.8333,
+      "wilson_ci_95": {
+        "low": 0.552,
+        "high": 0.953
+      }
     }
   },
   "invariance_pairs_evaluated": 7,
@@ -97,7 +149,9 @@
       "correct": false,
       "latency_ms": 5011.19,
       "invariance_partner_id": "task_0013_whole__inv",
-      "error": null
+      "error": null,
+      "error_category": "ignored_logic_interlock_gate",
+      "is_unscorable": false
     },
     {
       "task_id": "task_0013_whole__inv",
@@ -112,7 +166,9 @@
       "correct": false,
       "latency_ms": 5845.87,
       "invariance_partner_id": "task_0012_whole__eas",
-      "error": null
+      "error": null,
+      "error_category": "ignored_logic_interlock_gate",
+      "is_unscorable": false
     }
   ],
   "records": [
@@ -129,7 +185,8 @@
       "correct": true,
       "latency_ms": 2243.69,
       "invariance_partner_id": "task_0001_state__inv",
-      "error": null
+      "error": null,
+      "error_category": null
     },
     {
       "task_id": "task_0001_state__inv",
@@ -144,7 +201,8 @@
       "correct": true,
       "latency_ms": 5654.55,
       "invariance_partner_id": "task_0000_state__eas",
-      "error": null
+      "error": null,
+      "error_category": null
     },
     {
       "task_id": "task_0002_bridge_eas",
@@ -159,7 +217,8 @@
       "correct": true,
       "latency_ms": 3363.07,
       "invariance_partner_id": "task_0003_bridge_inv",
-      "error": null
+      "error": null,
+      "error_category": null
     },
     {
       "task_id": "task_0003_bridge_inv",
@@ -174,7 +233,8 @@
       "correct": true,
       "latency_ms": 4384.93,
       "invariance_partner_id": "task_0002_bridge_eas",
-      "error": null
+      "error": null,
+      "error_category": null
     },
     {
       "task_id": "task_0004_equiva_eas",
@@ -189,7 +249,8 @@
       "correct": true,
       "latency_ms": 3212.13,
       "invariance_partner_id": "task_0005_equiva_inv",
-      "error": null
+      "error": null,
+      "error_category": null
     },
     {
       "task_id": "task_0005_equiva_inv",
@@ -204,7 +265,8 @@
       "correct": true,
       "latency_ms": 11174.27,
       "invariance_partner_id": "task_0004_equiva_eas",
-      "error": null
+      "error": null,
+      "error_category": null
     },
     {
       "task_id": "task_0006_fault__eas",
@@ -219,7 +281,8 @@
       "correct": true,
       "latency_ms": 18603.27,
       "invariance_partner_id": "task_0007_fault__inv",
-      "error": null
+      "error": null,
+      "error_category": null
     },
     {
       "task_id": "task_0007_fault__inv",
@@ -234,7 +297,8 @@
       "correct": true,
       "latency_ms": 6050.88,
       "invariance_partner_id": "task_0006_fault__eas",
-      "error": null
+      "error": null,
+      "error_category": null
     },
     {
       "task_id": "task_0008_counte_eas",
@@ -249,7 +313,8 @@
       "correct": true,
       "latency_ms": 3586.46,
       "invariance_partner_id": "task_0009_counte_inv",
-      "error": null
+      "error": null,
+      "error_category": null
     },
     {
       "task_id": "task_0009_counte_inv",
@@ -264,7 +329,8 @@
       "correct": true,
       "latency_ms": 14536.08,
       "invariance_partner_id": "task_0008_counte_eas",
-      "error": null
+      "error": null,
+      "error_category": null
     },
     {
       "task_id": "task_0010_compon_eas",
@@ -279,7 +345,8 @@
       "correct": true,
       "latency_ms": 2509.68,
       "invariance_partner_id": "task_0011_compon_inv",
-      "error": null
+      "error": null,
+      "error_category": null
     },
     {
       "task_id": "task_0011_compon_inv",
@@ -294,7 +361,8 @@
       "correct": true,
       "latency_ms": 4069.2,
       "invariance_partner_id": "task_0010_compon_eas",
-      "error": null
+      "error": null,
+      "error_category": null
     },
     {
       "task_id": "task_0012_whole__eas",
@@ -309,7 +377,9 @@
       "correct": false,
       "latency_ms": 5011.19,
       "invariance_partner_id": "task_0013_whole__inv",
-      "error": null
+      "error": null,
+      "error_category": "ignored_logic_interlock_gate",
+      "is_unscorable": false
     },
     {
       "task_id": "task_0013_whole__inv",
@@ -324,7 +394,19 @@
       "correct": false,
       "latency_ms": 5845.87,
       "invariance_partner_id": "task_0012_whole__eas",
-      "error": null
+      "error": null,
+      "error_category": "ignored_logic_interlock_gate",
+      "is_unscorable": false
     }
-  ]
+  ],
+  "attribution_summary": {
+    "ignored_logic_interlock_gate": 2
+  },
+  "correct_count": 12,
+  "unscorable_count": 0,
+  "unscorable_rate": 0.0,
+  "wilson_ci_95": {
+    "low": 0.6006,
+    "high": 0.9599
+  }
 }

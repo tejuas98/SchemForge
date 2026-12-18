@@ -1,0 +1,769 @@
+{
+  "canvas_width": 1600,
+  "canvas_height": 760,
+  "drawing_title": "COUNTERFACTUAL TWIN (PANEL A vs PANEL B)",
+  "drawing_number": "SF-DIFF-2026547",
+  "revision": "A",
+  "rule_banner": null,
+  "label_mode": "annotated",
+  "components": [
+    {
+      "id": "VCC",
+      "kind": "source",
+      "center": {
+        "x": 85.0,
+        "y": 250.0
+      },
+      "orientation": 0,
+      "ports": {
+        "out": {
+          "x": 111.0,
+          "y": 250.0
+        }
+      },
+      "closed": null,
+      "intact": null,
+      "resistance_ohm": null,
+      "voltage_level": 1,
+      "probe_label": null,
+      "stuck_fault": null,
+      "value_text": "5V",
+      "display_tag": null
+    },
+    {
+      "id": "SW1",
+      "kind": "switch",
+      "center": {
+        "x": 198.0,
+        "y": 250.0
+      },
+      "orientation": 0,
+      "ports": {
+        "in": {
+          "x": 168.0,
+          "y": 250.0
+        },
+        "out": {
+          "x": 228.0,
+          "y": 250.0
+        }
+      },
+      "closed": false,
+      "intact": null,
+      "resistance_ohm": null,
+      "voltage_level": null,
+      "probe_label": null,
+      "stuck_fault": null,
+      "value_text": null,
+      "display_tag": null
+    },
+    {
+      "id": "SW2",
+      "kind": "switch",
+      "center": {
+        "x": 198.0,
+        "y": 420.0
+      },
+      "orientation": 0,
+      "ports": {
+        "in": {
+          "x": 168.0,
+          "y": 420.0
+        },
+        "out": {
+          "x": 228.0,
+          "y": 420.0
+        }
+      },
+      "closed": true,
+      "intact": null,
+      "resistance_ohm": null,
+      "voltage_level": null,
+      "probe_label": null,
+      "stuck_fault": null,
+      "value_text": null,
+      "display_tag": null
+    },
+    {
+      "id": "U1",
+      "kind": "gate_nand",
+      "center": {
+        "x": 535.0,
+        "y": 335.0
+      },
+      "orientation": 0,
+      "ports": {
+        "in0": {
+          "x": 497.0,
+          "y": 321.0
+        },
+        "in1": {
+          "x": 497.0,
+          "y": 349.0
+        },
+        "out": {
+          "x": 577.0,
+          "y": 335.0
+        }
+      },
+      "closed": null,
+      "intact": null,
+      "resistance_ohm": null,
+      "voltage_level": null,
+      "probe_label": null,
+      "stuck_fault": null,
+      "value_text": null,
+      "display_tag": null
+    },
+    {
+      "id": "L1",
+      "kind": "led",
+      "center": {
+        "x": 845.0,
+        "y": 335.0
+      },
+      "orientation": 0,
+      "ports": {
+        "in": {
+          "x": 821.0,
+          "y": 335.0
+        },
+        "gnd": {
+          "x": 869.0,
+          "y": 335.0
+        }
+      },
+      "closed": null,
+      "intact": null,
+      "resistance_ohm": null,
+      "voltage_level": null,
+      "probe_label": null,
+      "stuck_fault": null,
+      "value_text": null,
+      "display_tag": null
+    }
+  ],
+  "nets": [
+    {
+      "net_id": "NET_VCC",
+      "points": [],
+      "segments": [
+        {
+          "net_id": "NET_VCC",
+          "p1": {
+            "x": 111.0,
+            "y": 250.0
+          },
+          "p2": {
+            "x": 168.0,
+            "y": 250.0
+          }
+        },
+        {
+          "net_id": "NET_VCC",
+          "p1": {
+            "x": 125.0,
+            "y": 420.0
+          },
+          "p2": {
+            "x": 168.0,
+            "y": 420.0
+          }
+        },
+        {
+          "net_id": "NET_VCC",
+          "p1": {
+            "x": 125.0,
+            "y": 250.0
+          },
+          "p2": {
+            "x": 125.0,
+            "y": 420.0
+          }
+        }
+      ],
+      "junction_dots": [
+        {
+          "x": 125.0,
+          "y": 250.0
+        }
+      ],
+      "color_hint": null
+    },
+    {
+      "net_id": "N_SW1_in0",
+      "points": [
+        {
+          "x": 228.0,
+          "y": 250.0
+        },
+        {
+          "x": 375.0,
+          "y": 250.0
+        },
+        {
+          "x": 375.0,
+          "y": 321.0
+        },
+        {
+          "x": 497.0,
+          "y": 321.0
+        }
+      ],
+      "segments": [
+        {
+          "net_id": "N_SW1_in0",
+          "p1": {
+            "x": 228.0,
+            "y": 250.0
+          },
+          "p2": {
+            "x": 375.0,
+            "y": 250.0
+          }
+        },
+        {
+          "net_id": "N_SW1_in0",
+          "p1": {
+            "x": 375.0,
+            "y": 250.0
+          },
+          "p2": {
+            "x": 375.0,
+            "y": 321.0
+          }
+        },
+        {
+          "net_id": "N_SW1_in0",
+          "p1": {
+            "x": 375.0,
+            "y": 321.0
+          },
+          "p2": {
+            "x": 497.0,
+            "y": 321.0
+          }
+        }
+      ],
+      "junction_dots": [],
+      "color_hint": null
+    },
+    {
+      "net_id": "N_SW2_in1",
+      "points": [
+        {
+          "x": 228.0,
+          "y": 420.0
+        },
+        {
+          "x": 420.0,
+          "y": 420.0
+        },
+        {
+          "x": 420.0,
+          "y": 349.0
+        },
+        {
+          "x": 497.0,
+          "y": 349.0
+        }
+      ],
+      "segments": [
+        {
+          "net_id": "N_SW2_in1",
+          "p1": {
+            "x": 228.0,
+            "y": 420.0
+          },
+          "p2": {
+            "x": 420.0,
+            "y": 420.0
+          }
+        },
+        {
+          "net_id": "N_SW2_in1",
+          "p1": {
+            "x": 420.0,
+            "y": 420.0
+          },
+          "p2": {
+            "x": 420.0,
+            "y": 349.0
+          }
+        },
+        {
+          "net_id": "N_SW2_in1",
+          "p1": {
+            "x": 420.0,
+            "y": 349.0
+          },
+          "p2": {
+            "x": 497.0,
+            "y": 349.0
+          }
+        }
+      ],
+      "junction_dots": [],
+      "color_hint": null
+    },
+    {
+      "net_id": "N_U1_L1",
+      "points": [
+        {
+          "x": 577.0,
+          "y": 335.0
+        },
+        {
+          "x": 821.0,
+          "y": 335.0
+        }
+      ],
+      "segments": [
+        {
+          "net_id": "N_U1_L1",
+          "p1": {
+            "x": 577.0,
+            "y": 335.0
+          },
+          "p2": {
+            "x": 821.0,
+            "y": 335.0
+          }
+        }
+      ],
+      "junction_dots": [],
+      "color_hint": null
+    }
+  ],
+  "bridges": [],
+  "connections": [
+    [
+      "VCC",
+      "out",
+      "SW1",
+      "in"
+    ],
+    [
+      "VCC",
+      "out",
+      "SW2",
+      "in"
+    ],
+    [
+      "SW1",
+      "out",
+      "U1",
+      "in0"
+    ],
+    [
+      "SW2",
+      "out",
+      "U1",
+      "in1"
+    ],
+    [
+      "U1",
+      "out",
+      "L1",
+      "in"
+    ]
+  ],
+  "secondary_panel": {
+    "canvas_width": 1280,
+    "canvas_height": 800,
+    "drawing_title": "MULTI-HOP BOOLEAN LOGIC SCHEMATIC",
+    "drawing_number": "SF-PAIR-B-2026547",
+    "revision": "A",
+    "rule_banner": null,
+    "label_mode": "annotated",
+    "components": [
+      {
+        "id": "VCC",
+        "kind": "source",
+        "center": {
+          "x": 85.0,
+          "y": 250.0
+        },
+        "orientation": 0,
+        "ports": {
+          "out": {
+            "x": 111.0,
+            "y": 250.0
+          }
+        },
+        "closed": null,
+        "intact": null,
+        "resistance_ohm": null,
+        "voltage_level": 1,
+        "probe_label": null,
+        "stuck_fault": null,
+        "value_text": "5V",
+        "display_tag": null
+      },
+      {
+        "id": "SW1",
+        "kind": "switch",
+        "center": {
+          "x": 198.0,
+          "y": 250.0
+        },
+        "orientation": 0,
+        "ports": {
+          "in": {
+            "x": 168.0,
+            "y": 250.0
+          },
+          "out": {
+            "x": 228.0,
+            "y": 250.0
+          }
+        },
+        "closed": false,
+        "intact": null,
+        "resistance_ohm": null,
+        "voltage_level": null,
+        "probe_label": null,
+        "stuck_fault": null,
+        "value_text": null,
+        "display_tag": null
+      },
+      {
+        "id": "SW2",
+        "kind": "switch",
+        "center": {
+          "x": 198.0,
+          "y": 420.0
+        },
+        "orientation": 0,
+        "ports": {
+          "in": {
+            "x": 168.0,
+            "y": 420.0
+          },
+          "out": {
+            "x": 228.0,
+            "y": 420.0
+          }
+        },
+        "closed": false,
+        "intact": null,
+        "resistance_ohm": null,
+        "voltage_level": null,
+        "probe_label": null,
+        "stuck_fault": null,
+        "value_text": null,
+        "display_tag": null
+      },
+      {
+        "id": "U1",
+        "kind": "gate_nand",
+        "center": {
+          "x": 535.0,
+          "y": 335.0
+        },
+        "orientation": 0,
+        "ports": {
+          "in0": {
+            "x": 497.0,
+            "y": 321.0
+          },
+          "in1": {
+            "x": 497.0,
+            "y": 349.0
+          },
+          "out": {
+            "x": 577.0,
+            "y": 335.0
+          }
+        },
+        "closed": null,
+        "intact": null,
+        "resistance_ohm": null,
+        "voltage_level": null,
+        "probe_label": null,
+        "stuck_fault": null,
+        "value_text": null,
+        "display_tag": null
+      },
+      {
+        "id": "L1",
+        "kind": "led",
+        "center": {
+          "x": 845.0,
+          "y": 335.0
+        },
+        "orientation": 0,
+        "ports": {
+          "in": {
+            "x": 821.0,
+            "y": 335.0
+          },
+          "gnd": {
+            "x": 869.0,
+            "y": 335.0
+          }
+        },
+        "closed": null,
+        "intact": null,
+        "resistance_ohm": null,
+        "voltage_level": null,
+        "probe_label": null,
+        "stuck_fault": null,
+        "value_text": null,
+        "display_tag": null
+      }
+    ],
+    "nets": [
+      {
+        "net_id": "NET_VCC",
+        "points": [],
+        "segments": [
+          {
+            "net_id": "NET_VCC",
+            "p1": {
+              "x": 111.0,
+              "y": 250.0
+            },
+            "p2": {
+              "x": 168.0,
+              "y": 250.0
+            }
+          },
+          {
+            "net_id": "NET_VCC",
+            "p1": {
+              "x": 125.0,
+              "y": 420.0
+            },
+            "p2": {
+              "x": 168.0,
+              "y": 420.0
+            }
+          },
+          {
+            "net_id": "NET_VCC",
+            "p1": {
+              "x": 125.0,
+              "y": 250.0
+            },
+            "p2": {
+              "x": 125.0,
+              "y": 420.0
+            }
+          }
+        ],
+        "junction_dots": [
+          {
+            "x": 125.0,
+            "y": 250.0
+          }
+        ],
+        "color_hint": null
+      },
+      {
+        "net_id": "N_SW1_in0",
+        "points": [
+          {
+            "x": 228.0,
+            "y": 250.0
+          },
+          {
+            "x": 375.0,
+            "y": 250.0
+          },
+          {
+            "x": 375.0,
+            "y": 321.0
+          },
+          {
+            "x": 497.0,
+            "y": 321.0
+          }
+        ],
+        "segments": [
+          {
+            "net_id": "N_SW1_in0",
+            "p1": {
+              "x": 228.0,
+              "y": 250.0
+            },
+            "p2": {
+              "x": 375.0,
+              "y": 250.0
+            }
+          },
+          {
+            "net_id": "N_SW1_in0",
+            "p1": {
+              "x": 375.0,
+              "y": 250.0
+            },
+            "p2": {
+              "x": 375.0,
+              "y": 321.0
+            }
+          },
+          {
+            "net_id": "N_SW1_in0",
+            "p1": {
+              "x": 375.0,
+              "y": 321.0
+            },
+            "p2": {
+              "x": 497.0,
+              "y": 321.0
+            }
+          }
+        ],
+        "junction_dots": [],
+        "color_hint": null
+      },
+      {
+        "net_id": "N_SW2_in1",
+        "points": [
+          {
+            "x": 228.0,
+            "y": 420.0
+          },
+          {
+            "x": 420.0,
+            "y": 420.0
+          },
+          {
+            "x": 420.0,
+            "y": 349.0
+          },
+          {
+            "x": 497.0,
+            "y": 349.0
+          }
+        ],
+        "segments": [
+          {
+            "net_id": "N_SW2_in1",
+            "p1": {
+              "x": 228.0,
+              "y": 420.0
+            },
+            "p2": {
+              "x": 420.0,
+              "y": 420.0
+            }
+          },
+          {
+            "net_id": "N_SW2_in1",
+            "p1": {
+              "x": 420.0,
+              "y": 420.0
+            },
+            "p2": {
+              "x": 420.0,
+              "y": 349.0
+            }
+          },
+          {
+            "net_id": "N_SW2_in1",
+            "p1": {
+              "x": 420.0,
+              "y": 349.0
+            },
+            "p2": {
+              "x": 497.0,
+              "y": 349.0
+            }
+          }
+        ],
+        "junction_dots": [],
+        "color_hint": null
+      },
+      {
+        "net_id": "N_U1_L1",
+        "points": [
+          {
+            "x": 577.0,
+            "y": 335.0
+          },
+          {
+            "x": 821.0,
+            "y": 335.0
+          }
+        ],
+        "segments": [
+          {
+            "net_id": "N_U1_L1",
+            "p1": {
+              "x": 577.0,
+              "y": 335.0
+            },
+            "p2": {
+              "x": 821.0,
+              "y": 335.0
+            }
+          }
+        ],
+        "junction_dots": [],
+        "color_hint": null
+      }
+    ],
+    "bridges": [],
+    "connections": [
+      [
+        "VCC",
+        "out",
+        "SW1",
+        "in"
+      ],
+      [
+        "VCC",
+        "out",
+        "SW2",
+        "in"
+      ],
+      [
+        "SW1",
+        "out",
+        "U1",
+        "in0"
+      ],
+      [
+        "SW2",
+        "out",
+        "U1",
+        "in1"
+      ],
+      [
+        "U1",
+        "out",
+        "L1",
+        "in"
+      ]
+    ],
+    "secondary_panel": null,
+    "panel_labels": [
+      "PANEL A: BASELINE",
+      "PANEL B: REVISION"
+    ],
+    "metadata": {
+      "target_led": "L1"
+    }
+  },
+  "panel_labels": [
+    "PANEL A: BASELINE CIRCUIT",
+    "PANEL B: REVISED CIRCUIT"
+  ],
+  "metadata": {
+    "target_led": "L1",
+    "panel_diff_description": "Switch SW2 toggled from CLOSED to OPEN",
+    "ask_panel_b_state": false,
+    "seed": 2026547,
+    "family": "counterfactual_pair",
+    "difficulty": "easy",
+    "occluded_target_id": "B_SW2",
+    "occlusion_roi": [
+      921.64,
+      321.76,
+      953.88,
+      344.08
+    ]
+  }
+}

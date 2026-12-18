@@ -25,10 +25,12 @@ const SCAN_LABELS = {
   clean: 'Clean Drawing',
   office_scan: 'Scanned Page',
   mobile_photo: 'Phone Photo',
-  low_contrast_fax: 'Faded Fax'
+  low_contrast_fax: 'Faded Fax',
+  occluded_crop: 'Occluded Crop (Abstain)',
+  glare_obstructed: 'Glare Obstructed (Abstain)'
 };
 
-const DIFF_LABELS = { easy: 'Easy', medium: 'Medium', hard: 'Hard' };
+const DIFF_LABELS = { easy: 'Easy', medium: 'Medium', hard: 'Hard', frontier: 'Frontier' };
 
 const MODE_LABELS = {
   symbol_only: 'Symbols Only (No Hints)',
@@ -1266,6 +1268,127 @@ function selectTask(t, el) {
   renderDetail(t, 'task-detail');
 }
 
+let showPixelGateOverlay = false;
+let judgeChallengeMode = false;
+let currentInspectedTask = null;
+const pixelGateCache = new Map();
+
+function _pixelVerdictColor(verdict) {
+  const v = String(verdict || '').toUpperCase();
+  if (v === 'OCCLUDED' || v.startsWith('DEFECTIVE') || v === 'AMBIGUOUS') return '#dc2626';
+  if (v === 'OPEN' || v === 'BLOWN' || v === 'PLAIN_STEM') return '#d97706';
+  return '#16a34a';
+}
+
+function _buildPixelGateOverlaySvg(pg) {
+  if (!pg || !Array.isArray(pg.rois) || pg.rois.length === 0) return '';
+  const cw = pg.canvas_width || 1280;
+  const ch = pg.canvas_height || 800;
+  const shapes = pg.rois.map(r => {
+    const col = _pixelVerdictColor(r.verdict);
+    const w = Math.max(4, (r.x2 || 0) - (r.x1 || 0));
+    const h = Math.max(4, (r.y2 || 0) - (r.y1 || 0));
+    const lbl = `${r.id}: ${r.verdict}`;
+    const ly = Math.max(13, (r.y1 || 0) - 3);
+    return `
+      <rect x="${r.x1}" y="${r.y1}" width="${w}" height="${h}" rx="3" fill="${col}" fill-opacity="0.14" stroke="${col}" stroke-width="2.2" />
+      <rect x="${r.x1}" y="${ly - 11}" width="${Math.max(54, lbl.length * 6.4)}" height="12" rx="2" fill="${col}" />
+      <text x="${r.x1 + 3}" y="${ly - 2}" font-size="9.5" font-weight="700" font-family="monospace" fill="#ffffff">${esc(lbl)}</text>
+    `;
+  }).join('');
+  return `<svg class="pixel-overlay-svg" viewBox="0 0 ${cw} ${ch}" preserveAspectRatio="xMidYMid meet">${shapes}</svg>`;
+}
+
+async function togglePixelGateOverlay() {
+  showPixelGateOverlay = !showPixelGateOverlay;
+  if (currentInspectedTask) {
+    renderDetail(currentInspectedTask, 'task-detail');
+    if (showPixelGateOverlay) await ensurePixelGateLoaded(currentInspectedTask);
+  }
+}
+
+function toggleJudgeChallenge() {
+  judgeChallengeMode = !judgeChallengeMode;
+  if (currentInspectedTask) {
+    renderDetail(currentInspectedTask, 'task-detail');
+  }
+}
+
+function pickJudgeChoice(val, btn) {
+  const inp = document.getElementById('judge-guess-input');
+  if (inp) inp.value = val;
+  document.querySelectorAll('.judge-choice-pill').forEach(b => b.classList.remove('picked'));
+  if (btn) btn.classList.add('picked');
+}
+
+async function submitJudgeChallenge() {
+  if (!currentInspectedTask) return;
+  const inp = document.getElementById('judge-guess-input');
+  const guess = inp ? inp.value.trim() : '';
+  const fb = document.getElementById('judge-challenge-feedback');
+  if (!guess) {
+    if (fb) fb.innerHTML = `<span style="color:var(--crimson);">Enter or select an answer first.</span>`;
+    return;
+  }
+  const batch = document.getElementById('f-batch')?.value || 'default';
+  const res = await fetch('/api/check-answer', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      task_id: currentInspectedTask.task_id,
+      batch_id: batch,
+      prediction: guess,
+      answer_type: currentInspectedTask.answer_type,
+      ground_truth: currentInspectedTask.answer,
+    }),
+  });
+  const d = await res.json();
+  if (fb) {
+    fb.innerHTML = d.correct
+      ? `<span class="badge ok">CORRECT!</span> Verified match (${esc(d.normalized_prediction)} == ${esc(d.ground_truth)}).`
+      : `<span class="badge warn">MISMATCH</span> You answered <code>${esc(d.normalized_prediction || guess)}</code>; formal solver proved <b>${esc(d.ground_truth)}</b>.`;
+  }
+  document.getElementById('inspector-ans-reveal')?.classList.remove('answer-masked');
+  document.getElementById('inspector-steps-reveal')?.classList.remove('answer-masked');
+}
+
+async function ensurePixelGateLoaded(t) {
+  const batch = document.getElementById('f-batch')?.value || 'default';
+  const cacheKey = `${batch}:${t.task_id}`;
+  let pg = pixelGateCache.get(cacheKey);
+  if (!pg) {
+    try {
+      const res = await fetch(`/api/tasks/${encodeURIComponent(t.task_id)}/pixel-gate?batch_id=${encodeURIComponent(batch)}`);
+      if (res.ok) {
+        pg = await res.json();
+        pixelGateCache.set(cacheKey, pg);
+      }
+    } catch (e) {}
+  }
+  const stage = document.getElementById('inspector-pixel-stage');
+  const banner = document.getElementById('inspector-pixel-banner');
+  if (pg && stage && showPixelGateOverlay) {
+    stage.querySelectorAll('.pixel-overlay-svg').forEach(el => el.remove());
+    stage.insertAdjacentHTML('beforeend', _buildPixelGateOverlaySvg(pg));
+  }
+  if (pg && banner && showPixelGateOverlay) {
+    banner.classList.remove('hidden');
+    const occTxt = (pg.occluded_ids && pg.occluded_ids.length)
+      ? `<span class="badge warn">Occluded ROIs: ${esc(pg.occluded_ids.join(', '))}</span>`
+      : `<span class="badge ok">0 Occluded</span>`;
+    banner.innerHTML = `
+      <div>
+        <b>Spec-Blind Pixel-Gate:</b>
+        <span class="badge ${pg.pixel_gate_passed ? 'ok' : 'warn'}">${pg.pixel_gate_passed ? 'PASS' : 'QUARANTINE'}</span>
+        <span>${(pg.rois || []).length} ROIs checked</span> &middot;
+        <span>768px Contrast: <b>${pg.contrast_768}x</b></span> &middot;
+        <span>Deskew: <b>${pg.deskew_angle_deg}&deg;</b></span>
+      </div>
+      <div>${occTxt}</div>
+    `;
+  }
+}
+
 function renderDetail(t, containerId) {
   const qa = t.quality_audit || {};
   const steps = (t.solver_proof && t.solver_proof.proof_steps) || [];
@@ -1317,6 +1440,41 @@ function renderDetail(t, containerId) {
     return;
   }
 
+  currentInspectedTask = t;
+  const isCustomTab = containerId === 'custom-result';
+  const choiceOpts = (t.choices && t.choices.length)
+    ? [...t.choices, ...(t.choices.includes('CANNOT_DETERMINE') ? [] : ['CANNOT_DETERMINE'])]
+    : (t.answer_type === 'binary' ? ['ON', 'OFF', 'YES', 'NO', 'CANNOT_DETERMINE'] : ['CANNOT_DETERMINE']);
+
+  const actionControls = isCustomTab ? '' : `
+    <div class="inspector-action-bar">
+      <div class="inspector-btn-group">
+        <button type="button" class="toggle-pill-btn ${showPixelGateOverlay ? 'active' : ''}" onclick="togglePixelGateOverlay()">
+          <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="2.5" y="2.5" width="11" height="11" rx="1.5"/><path d="M5.5 8l1.7 1.7L10.8 6"/></svg>
+          <span>${showPixelGateOverlay ? 'Hide Pixel-Gate ROIs' : 'Show Pixel-Gate ROIs'}</span>
+        </button>
+        <button type="button" id="judge-challenge-btn" class="toggle-pill-btn ${judgeChallengeMode ? 'active' : ''}" onclick="toggleJudgeChallenge()">
+          <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M1.5 8s2.4-4 6.5-4 6.5 4 6.5 4-2.4 4-6.5 4-6.5-4-6.5-4z"/><path d="M3 13L13 3"/></svg>
+          <span>${judgeChallengeMode ? 'Reveal Solver &amp; Answer' : 'Hide Solver &amp; Answer (Try Yourself First)'}</span>
+        </button>
+      </div>
+      <span class="mono" style="font-size:11px; color:var(--ink-faint);">${qa.pixel_gate_768_contrast ? `768px Contrast: ${qa.pixel_gate_768_contrast}x` : ''}</span>
+    </div>
+    ${judgeChallengeMode ? `
+      <div class="judge-challenge-box">
+        <div style="font-size:12px; font-weight:700; color:var(--ink);">Judge's Challenge &mdash; Solve Before Revealing Answer</div>
+        <div class="judge-choice-grid">
+          ${choiceOpts.map(c => `<button type="button" class="judge-choice-pill" onclick="pickJudgeChoice('${esc(c)}', this)">${esc(c)}</button>`).join('')}
+        </div>
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <input id="judge-guess-input" placeholder="Type or click your answer (e.g. ON, 70 Ohm, CANNOT_DETERMINE)" style="flex:1 1 220px; height:30px; min-block-size:30px;" onkeydown="if(event.key==='Enter'){event.preventDefault();submitJudgeChallenge();}" />
+          <button type="button" class="primary" style="height:30px; min-block-size:30px;" onclick="submitJudgeChallenge()">Check My Answer</button>
+        </div>
+        <div id="judge-challenge-feedback" style="margin-top:6px; font-size:12px;"></div>
+      </div>
+    ` : ''}
+  `;
+
   document.getElementById(containerId).innerHTML = `
     <div class="sheet-vertical-big sheet-animate">
       <div class="sheet-q-top">
@@ -1326,14 +1484,18 @@ function renderDetail(t, containerId) {
         </div>
         <div class="sheet-question">${esc(t.question)}</div>
         ${t.mutation_description ? `<div style="margin-top:5px; font-size:12px; color:var(--copper); font-weight:500;">Change between Picture A &amp; B: ${esc(t.mutation_description)}</div>` : ''}
+        ${actionControls}
       </div>
       <div class="sheet-big-canvas">
         <div class="canvas-wrap">
-          <img src="${esc(t.image_url)}" alt="${esc(t.task_id)}" title="Click circuit image to zoom in or out" onclick="this.classList.toggle('zoomed')" />
+          <div class="pixel-overlay-stage" id="${isCustomTab ? 'custom-pixel-stage' : 'inspector-pixel-stage'}">
+            <img src="${esc(t.image_url)}" alt="${esc(t.task_id)}" title="Click circuit image to zoom in or out" onclick="this.classList.toggle('zoomed')" />
+          </div>
+          <div id="${isCustomTab ? 'custom-pixel-banner' : 'inspector-pixel-banner'}" class="pixel-gate-banner hidden"></div>
         </div>
       </div>
       <div class="sheet-bottom">
-        <div class="sheet-ans-col">
+        <div class="sheet-ans-col ${judgeChallengeMode && !isCustomTab ? 'answer-masked' : ''}" id="inspector-ans-reveal">
           <h3>
             <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="var(--sage)" stroke-width="1.8" stroke-linecap="round"><path d="M3 8.5l3 3 7-7"/></svg>
             <span>Answer &amp; Verification</span>
@@ -1341,7 +1503,7 @@ function renderDetail(t, containerId) {
           <div class="stamp-answer">ANSWER: ${esc(t.answer)}</div>
           <div class="badge-row">
             <span class="badge ok">${qa.bbox_collisions ?? 0} Overlaps</span>
-            <span class="badge ok">100% Solvable</span>
+            <span class="badge ok">${qa.pixel_gate_passed === false ? 'Pixel Alert' : 'Pixel-Gate OK'}</span>
             <span class="badge">Difficulty: ${esc(fmtDiff(t.difficulty))}</span>
           </div>
           <div style="margin-top:auto; padding-top:8px; border-top:1px solid var(--border-light); font-size:11.5px; color:var(--ink-faint);">
@@ -1349,7 +1511,7 @@ function renderDetail(t, containerId) {
             ${tokens ? `<div style="margin-top:4px; font-size:11px;">Text spotted: <span class="mono">${esc(tokens)}</span></div>` : ''}
           </div>
         </div>
-        <div class="sheet-steps-col">
+        <div class="sheet-steps-col ${judgeChallengeMode && !isCustomTab ? 'answer-masked' : ''}" id="inspector-steps-reveal">
           <h3>
             <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="var(--copper)" stroke-width="1.7" stroke-linecap="round"><path d="M3 4h10M3 8h10M3 12h6"/></svg>
             <span>Step-by-Step Solution</span>
@@ -1359,6 +1521,9 @@ function renderDetail(t, containerId) {
       </div>
     </div>
   `;
+  if (!isCustomTab && showPixelGateOverlay) {
+    ensurePixelGateLoaded(t);
+  }
 }
 
 function onPreviewOptionChange(kind) {
@@ -1556,7 +1721,13 @@ const MUTANT_HUMAN = {
   M09_OUT_OF_BOUNDS_LABEL: 'Off-Canvas Margin Guard',
   M10_COUNTERFACTUAL_COLLAPSE: 'Panel A vs Panel B Change Check',
   M11_WHOLE_SYSTEM_LOGIC_OHM_COUPLING: 'Fuse-to-Load Current Link',
-  M12_SWITCH_TOGGLE_WHATIF: 'What-If Switch Flip Solver'
+  M12_SWITCH_TOGGLE_WHATIF: 'What-If Switch Flip Solver',
+  M13_PIXEL_ERASE_NAND_BUBBLE: 'Pixel-Gate: Erased NAND Bubble',
+  M14_PIXEL_BRIDGE_OPEN_SWITCH: 'Pixel-Gate: Bridged Open Switch',
+  M15_PIXEL_WELD_BLOWN_FUSE: 'Pixel-Gate: Welded Blown Fuse',
+  M16_PIXEL_SMUDGE_CROSSING_DOT: 'Pixel-Gate: Smudged Crossing Dot',
+  M17_PIXEL_CLIP_MARGIN: 'Pixel-Gate: Outer Margin Ink Clip',
+  M18_QUESTION_ANSWER_LEAK: 'Prompt Answer Leakage Guard'
 };
 
 let currentChartTab = 'overall';
@@ -1810,8 +1981,9 @@ function renderInteractiveCharts() {
       const pct = (e.overall_accuracy * 100).toFixed(1);
       const correctN = Math.round(e.overall_accuracy * e.total_tasks);
       const col = modelBarColor(e);
+      const ci = _fmtWilsonCI(e);
       return `
-        <div class="bar-row ${i === selectedModelIdx ? 'selected' : ''}" onclick="selectModelDetail(${i})" title="Click to inspect sample failures & timing (${correctN}/${e.total_tasks} correct, ${e.mean_latency_ms} ms/task)">
+        <div class="bar-row ${i === selectedModelIdx ? 'selected' : ''}" onclick="selectModelDetail(${i})" title="Click to inspect sample failures & timing (${correctN}/${e.total_tasks} correct${ci}, ${e.mean_latency_ms} ms/task)">
           <div style="font-weight:600; font-size:12.5px;">${esc(friendlyModelLabel(e))}</div>
           <div class="bar-track"><div class="bar-fill" style="width:${pct}%; background:${col};"></div></div>
           <div class="mono" style="text-align:right; font-weight:700; font-size:13px;">${pct}%</div>
@@ -1850,16 +2022,18 @@ function renderInteractiveCharts() {
   if (activeEval) {
     const fails = activeEval.sample_failures || [];
     const correctN = Math.round(activeEval.overall_accuracy * activeEval.total_tasks);
+    const ciTxt = _fmtWilsonCI(activeEval);
+    const attrTxt = activeEval.attribution_summary ? ` &middot; Attribution: ${esc(_fmtAttrSummary(activeEval.attribution_summary))}` : '';
     failInspector = `
       <div style="margin-top:12px; padding:10px 12px; background:var(--paper-bg); border-radius:4px; border:1px solid var(--border-light);">
         <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
           <b>Selected Model Inspector: ${esc(friendlyModelLabel(activeEval))}</b>
-          <span class="mono" style="font-size:12px;">${correctN}/${activeEval.total_tasks} correct &middot; ${activeEval.mean_latency_ms} ms/question</span>
+          <span class="mono" style="font-size:12px;">${correctN}/${activeEval.total_tasks} correct${esc(ciTxt)} &middot; ${activeEval.mean_latency_ms} ms/question${attrTxt}</span>
         </div>
         ${fails.length === 0 ? '<div style="font-size:12.5px; color:var(--sage);">0 sample mistakes recorded on this run.</div>' : `
           <div style="font-size:12px; color:var(--ink-muted); margin-bottom:6px;">Sample Questions Missed by This Model (showing why visual understanding matters):</div>
           <table>
-            <thead><tr><th>Question</th><th>Topic</th><th>True Answer</th><th>Model Said</th></tr></thead>
+            <thead><tr><th>Question</th><th>Topic</th><th>True Answer</th><th>Model Said</th><th>Attribution</th></tr></thead>
             <tbody>
               ${fails.slice(0, 5).map(f => `
                 <tr>
@@ -1867,6 +2041,7 @@ function renderInteractiveCharts() {
                   <td>${esc(fmtTopic(f.family))}</td>
                   <td class="mono" style="font-weight:700; color:var(--sage);">${esc(f.ground_truth)}</td>
                   <td class="mono" style="color:var(--crimson);">${esc(f.normalized_prediction || f.raw_response || 'none')}</td>
+                  <td class="mono" style="font-size:11px;">${esc(f.error_category || (f.is_unscorable ? 'unscorable_format' : '-'))}</td>
                 </tr>
               `).join('')}
             </tbody>
@@ -2000,13 +2175,217 @@ function renderMutantVisualProof(id, evidence) {
       'Ignores what-if toggle (keeps stale ON)',
       `<text x="16" y="24" font-size="10" fill="${badCol}">Bug: Ignores Toggle Instruction</text><line x1="20" y1="54" x2="160" y2="54" stroke="${badCol}" stroke-width="3"/><text x="166" y="58" font-size="11" font-weight="bold" fill="${badCol}">STUCK ON?</text>`
     ),
+    M13_PIXEL_ERASE_NAND_BUBBLE: () => _proofSvgPair(
+      'Pixel ring + paper core verified on PNG',
+      `<path d="M55,20 H100 A24,24 0 0,1 100,68 H55 Z" fill="${fill}" stroke="${wire}" stroke-width="2.4"/><circle cx="131" cy="44" r="6" fill="#fff" stroke="${okCol}" stroke-width="3"/><text x="150" y="48" font-size="10.5" font-weight="bold" fill="${okCol}">BUBBLE OK</text>`,
+      'Bubble pixels erased to stem -> CAUGHT',
+      `<path d="M55,20 H100 A24,24 0 0,1 100,68 H55 Z" fill="#fee2e2" stroke="${badCol}" stroke-width="2.4"/><line x1="124" y1="44" x2="152" y2="44" stroke="${badCol}" stroke-width="3"/><text x="158" y="48" font-size="10.5" font-weight="bold" fill="${badCol}">PIXEL MISSING!</text>`
+    ),
+    M14_PIXEL_BRIDGE_OPEN_SWITCH: () => _proofSvgPair(
+      'Air-gap strip clean + tilted blade ink',
+      `<circle cx="70" cy="54" r="4" fill="#fff" stroke="${wire}" stroke-width="2"/><line x1="72" y1="52" x2="120" y2="26" stroke="${okCol}" stroke-width="3"/><circle cx="122" cy="54" r="4" fill="#fff" stroke="${wire}" stroke-width="2"/><text x="138" y="58" font-size="10.5" font-weight="bold" fill="${okCol}">GAP CLEAN</text>`,
+      'Ink drawn across open gap -> CAUGHT',
+      `<circle cx="70" cy="54" r="4" fill="#fff" stroke="${badCol}" stroke-width="2"/><line x1="72" y1="52" x2="120" y2="26" stroke="${badCol}" stroke-width="2"/><line x1="70" y1="54" x2="122" y2="54" stroke="${badCol}" stroke-width="3"/><text x="134" y="58" font-size="10.5" font-weight="bold" fill="${badCol}">BOTH BLADES!</text>`
+    ),
+    M15_PIXEL_WELD_BLOWN_FUSE: () => _proofSvgPair(
+      'Blown fuse pixel discontinuity verified',
+      `<rect x="65" y="26" width="80" height="36" rx="4" fill="${fill}" stroke="${wire}" stroke-width="2"/><line x1="74" y1="44" x2="94" y2="38" stroke="${badCol}" stroke-width="2.5"/><line x1="116" y1="50" x2="136" y2="44" stroke="${badCol}" stroke-width="2.5"/><text x="155" y="48" font-size="10.5" font-weight="bold" fill="${okCol}">GAP OK</text>`,
+      'Continuous ink welded across gap -> CAUGHT',
+      `<rect x="65" y="26" width="80" height="36" rx="4" fill="#fee2e2" stroke="${badCol}" stroke-width="2"/><line x1="74" y1="44" x2="136" y2="44" stroke="${badCol}" stroke-width="3.5"/><text x="154" y="48" font-size="10.5" font-weight="bold" fill="${badCol}">WELDED!</text>`
+    ),
+    M16_PIXEL_SMUDGE_CROSSING_DOT: () => _proofSvgPair(
+      'Bridge arc ink without quadrant dot',
+      `<line x1="40" y1="44" x2="160" y2="44" stroke="${wire}" stroke-width="2.2"/><path d="M100,32 A12,12 0 0,1 100,56" fill="none" stroke="${okCol}" stroke-width="3"/><text x="168" y="48" font-size="10.5" font-weight="bold" fill="${okCol}">BRIDGE OK</text>`,
+      'Solid dot painted over bridge -> CAUGHT',
+      `<line x1="40" y1="44" x2="160" y2="44" stroke="${badCol}" stroke-width="2.2"/><circle cx="100" cy="44" r="7" fill="${badCol}"/><text x="168" y="48" font-size="10.5" font-weight="bold" fill="${badCol}">SMUDGE DOT!</text>`
+    ),
+    M17_PIXEL_CLIP_MARGIN: () => _proofSvgPair(
+      'Outer 5px canvas border free of ink',
+      `<rect x="18" y="14" width="224" height="60" fill="none" stroke="${okCol}" stroke-width="2"/><text x="82" y="48" font-size="11" font-weight="bold" fill="${okCol}">MARGINS CLEAN</text>`,
+      'Ink bar clipped across top edge -> CAUGHT',
+      `<rect x="18" y="14" width="224" height="60" fill="none" stroke="${wire}" stroke-width="2"/><rect x="40" y="2" width="180" height="8" fill="${badCol}"/><text x="68" y="48" font-size="11" font-weight="bold" fill="${badCol}">EDGE CLIP CAUGHT!</text>`
+    ),
+    M18_QUESTION_ANSWER_LEAK: () => _proofSvgPair(
+      'Prompt hides ground truth strictly',
+      `<rect x="16" y="18" width="228" height="52" rx="4" fill="#dcfce7" stroke="${okCol}"/><text x="26" y="40" font-size="10.5" font-weight="bold" fill="${okCol}">Q: Calculate Req in Ohms...</text><text x="26" y="58" font-size="10" fill="${wire}">0 answer leakage tokens</text>`,
+      'Answer string leaked in question -> CAUGHT',
+      `<rect x="16" y="18" width="228" height="52" rx="4" fill="#fee2e2" stroke="${badCol}"/><text x="26" y="40" font-size="10.5" font-weight="bold" fill="${badCol}">Q: ... (EXPECTED ANSWER: 70 Ohm)</text><text x="26" y="58" font-size="10" fill="${badCol}">LEAKAGE BLOCKED!</text>`
+    ),
   };
   const body = scenes[id] ? scenes[id]() : '';
   return `<div><b>Verification Proof (${esc(id)}):</b> <span class="mono">${esc(evidence)}</span></div>${body}`;
 }
 
+let replayStudyData = null;
+let replayScope = 'frontier';
+let replayModelIdx = 0;
+let replayRecordIdx = 0;
+
+function _fmtWilsonCI(rep) {
+  const ci = rep.wilson_ci_95;
+  if (!ci) return '';
+  return ` [${(ci.low * 100).toFixed(1)}%, ${(ci.high * 100).toFixed(1)}%]`;
+}
+
+function _fmtAttrSummary(attr) {
+  if (!attr) return '-';
+  const entries = Object.entries(attr);
+  if (!entries.length) return '0 attributed failures';
+  return entries.slice(0, 4).map(([k, v]) => `${k.replace(/_/g, ' ')}: ${v}`).join(' · ');
+}
+
+async function loadAndReplayStudy(openBox = true) {
+  const box = document.getElementById('replay-study-box');
+  if (!box) return;
+  if (openBox) box.classList.remove('hidden');
+  if (!replayStudyData) {
+    box.innerHTML = `<div class="mono" style="color:var(--copper);">Loading verified multi-model benchmark study (zero API keys needed)...</div>`;
+    const res = await fetch('/api/replay-study');
+    replayStudyData = await res.json();
+    const hasFrontier = (replayStudyData.frontier_study?.reports || []).length > 0;
+    replayScope = hasFrontier ? 'frontier' : 'cached';
+  }
+  renderReplayStudy();
+}
+
+function setReplayScope(scope) {
+  replayScope = scope;
+  replayModelIdx = 0;
+  replayRecordIdx = 0;
+  renderReplayStudy();
+}
+
+function selectReplayModel(idx) {
+  replayModelIdx = idx;
+  replayRecordIdx = 0;
+  renderReplayStudy();
+}
+
+function selectReplayRecord(idx) {
+  replayRecordIdx = idx;
+  renderReplayStudy();
+}
+
+function renderReplayStudy() {
+  const box = document.getElementById('replay-study-box');
+  if (!box || !replayStudyData) return;
+  const fReps = (replayStudyData.frontier_study?.reports || []).slice();
+  const cReps = (replayStudyData.cached_showcase_reports || []).slice();
+  const activeReps = (replayScope === 'frontier' && fReps.length) ? fReps : cReps;
+  const batchForImages = (replayScope === 'frontier' && fReps.length) ? 'frontier_study' : 'default';
+
+  if (replayModelIdx >= activeReps.length) replayModelIdx = 0;
+  const selModel = activeReps[replayModelIdx] || null;
+  const recs = (selModel && selModel.records) || [];
+  if (replayRecordIdx >= recs.length) replayRecordIdx = 0;
+  const selRec = recs[replayRecordIdx] || null;
+
+  const diffKeys = ['easy', 'medium', 'hard', 'frontier'];
+  const degKeys = ['clean', 'office_scan', 'mobile_photo', 'low_contrast_fax', 'occluded_crop', 'glare_obstructed'];
+
+  const leaderRows = activeReps.map((r, i) => {
+    const ci = _fmtWilsonCI(r);
+    const diffs = diffKeys.filter(d => r.by_difficulty?.[d]).map(d => `${d}: ${(r.by_difficulty[d].accuracy * 100).toFixed(0)}%`).join(' | ') || '-';
+    const pk = r.pass_k_reliability ? `pass@1=${(r.pass_k_reliability['pass@1']*100).toFixed(0)}% / pass^${r.pass_k_reliability.repeats}=${(r.pass_k_reliability['pass^' + r.pass_k_reliability.repeats]*100).toFixed(0)}%` : '-';
+    return `
+      <tr class="${i === replayModelIdx ? 'mutant-flash' : ''}" style="cursor:pointer; ${i === replayModelIdx ? 'background:var(--copper-soft);' : ''}" onclick="selectReplayModel(${i})">
+        <td style="font-weight:700;">${esc(friendlyModelLabel(r))}</td>
+        <td class="mono">${(r.overall_accuracy * 100).toFixed(2)}%${esc(ci)}</td>
+        <td class="mono" style="font-size:11px;">${esc(diffs)}</td>
+        <td class="mono" style="font-size:11px;">${r.unscorable_count ?? 0} unsc / ${r.error_count ?? 0} err</td>
+        <td class="mono" style="font-size:11px;">${esc(pk)}</td>
+      </tr>
+    `;
+  }).join('');
+
+  const dropRows = activeReps.filter(r => r.provider !== 'oracle_solver').map(r => {
+    const cols = degKeys.filter(d => r.by_degradation?.[d]).map(d => `<span class="badge">${esc(d.replace(/_/g, ' '))}: <b>${(r.by_degradation[d].accuracy * 100).toFixed(0)}%</b></span>`).join(' ');
+    return `<div style="margin-bottom:6px;"><span style="font-weight:600; font-size:12px;">${esc(friendlyModelLabel(r))}:</span> ${cols || '-'}</div>`;
+  }).join('');
+
+  const attrRows = activeReps.filter(r => r.provider !== 'oracle_solver').map(r => `
+    <div style="font-size:11.5px; margin-bottom:4px;"><b>${esc(friendlyModelLabel(r))}:</b> <span class="mono">${esc(_fmtAttrSummary(r.attribution_summary))}</span></div>
+  `).join('');
+
+  const recOptions = recs.map((r, idx) => {
+    const icon = r.correct ? 'PASS' : (r.is_unscorable ? 'UNSC' : 'FAIL');
+    return `<option value="${idx}" ${idx === replayRecordIdx ? 'selected' : ''}>[${icon}] #${idx + 1} ${r.task_id} (${r.family}/${r.difficulty})</option>`;
+  }).join('');
+
+  const replayDetail = selRec ? `
+    <div class="replay-split">
+      <div class="canvas-wrap">
+        <div class="canvas-header-bar">
+          <span>${esc(selRec.task_id)}</span>
+          <span>${esc(fmtDiff(selRec.difficulty))} &middot; ${esc(fmtScan(selRec.degradation))}</span>
+        </div>
+        <img src="/api/tasks/${encodeURIComponent(selRec.task_id)}/image?batch_id=${encodeURIComponent(batchForImages)}" alt="${esc(selRec.task_id)}" style="width:100%; height:auto; display:block;" />
+      </div>
+      <div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
+          <span class="badge ${selRec.correct ? 'ok' : 'warn'}">${selRec.correct ? 'CORRECT' : (selRec.is_unscorable ? 'UNSCORABLE' : 'WRONG')}</span>
+          <span class="badge">Ground Truth: <b class="mono">${esc(selRec.ground_truth)}</b></span>
+          <span class="badge">Parsed Pred: <b class="mono">${esc(selRec.normalized_prediction || '(none)')}</b></span>
+          ${selRec.error_category ? `<span class="badge warn">Attribution: <b>${esc(selRec.error_category)}</b></span>` : ''}
+        </div>
+        <div style="font-size:11.5px; font-weight:700; color:var(--ink-muted); margin-bottom:4px;">Cached Raw Model Output (${selRec.latency_ms} ms):</div>
+        <div class="replay-trace-pre">${esc(selRec.raw_response || selRec.error || '(empty)')}</div>
+      </div>
+    </div>
+  ` : '<div class="mono" style="color:var(--ink-faint);">No cached task records in this report.</div>';
+
+  box.innerHTML = `
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; border-bottom:1px solid var(--border-light); padding-bottom:8px; margin-bottom:10px;">
+      <h3 style="margin:0; border:none; padding:0; display:flex; align-items:center; gap:7px;">
+        <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="var(--copper)" stroke-width="1.7" stroke-linecap="round"><path d="M3 3.5v9l4.5-4.5L3 3.5zM8.5 3.5v9L13 8 8.5 3.5z"/></svg>
+        <span>Zero-Key Offline Benchmark Replay (Wilson CIs &middot; Drop Curves &middot; Attribution)</span>
+      </h3>
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        ${fReps.length ? `<button type="button" class="chart-tab-btn ${replayScope === 'frontier' ? 'active' : ''}" onclick="setReplayScope('frontier')">Frontier + Occlusion Study (${fReps[0]?.total_tasks || 0} Qs)</button>` : ''}
+        <button type="button" class="chart-tab-btn ${replayScope === 'cached' ? 'active' : ''}" onclick="setReplayScope('cached')">Cached Multi-Model VLM Runs</button>
+        <button type="button" class="secondary" style="height:26px; min-block-size:26px; padding:0 9px; font-size:11px;" onclick="document.getElementById('replay-study-box').classList.add('hidden')">Close</button>
+      </div>
+    </div>
+    <table>
+      <thead><tr><th>Model (Click Row to Inspect)</th><th>Accuracy (95% Wilson CI)</th><th>Breaking-Point Split</th><th>Unscorable / Errs</th><th>Reliability</th></tr></thead>
+      <tbody>${leaderRows}</tbody>
+    </table>
+    <div style="margin-top:12px; padding:9px 11px; background:var(--paper-bg); border:1px solid var(--border-light); border-radius:5px;">
+      <div style="font-size:12px; font-weight:700; margin-bottom:5px;">Clean &rarr; Scan &rarr; Phone Photo &rarr; Occluded Drop Curve</div>
+      ${dropRows}
+    </div>
+    <div style="margin-top:10px; padding:9px 11px; background:var(--paper-bg); border:1px solid var(--border-light); border-radius:5px;">
+      <div style="font-size:12px; font-weight:700; margin-bottom:5px;">Counterfactual Diagnostic Error Attribution</div>
+      ${attrRows || '<div class="mono" style="font-size:11.5px;">No failures attributed.</div>'}
+    </div>
+    <div style="margin-top:12px;">
+      <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+        <b style="font-size:12.5px;">Task-by-Task Cached Response Replay (${esc(selModel ? friendlyModelLabel(selModel) : '')}):</b>
+        <select onchange="selectReplayRecord(parseInt(this.value, 10))" style="max-width:420px; height:30px; min-block-size:30px;">${recOptions}</select>
+      </div>
+      ${replayDetail}
+    </div>
+  `;
+}
+
+async function runTrustAuditLive() {
+  const st = document.getElementById('trust-audit-status');
+  if (st) st.textContent = 'Running 56-case adversarial Grader Trust Audit...';
+  const res = await fetch('/api/trust-audit', { method: 'POST' });
+  const rep = await res.json();
+  if (overviewData) overviewData.trust_audit = rep;
+  if (st) {
+    st.innerHTML = `<span class="badge ${rep.false_passes === 0 ? 'ok' : 'warn'}">Grader Trust Audit: ${rep.passed_cases}/${rep.total_cases} Passed (${(rep.pass_rate * 100).toFixed(1)}%) &middot; ${rep.false_passes} False Passes &middot; ${rep.unscorable_caught} Unscorable Caught</span>`;
+  }
+}
+
 function renderEvalTab(flash = false) {
   renderInteractiveCharts();
+  const ta = overviewData && overviewData.trust_audit;
+  const st = document.getElementById('trust-audit-status');
+  if (st && ta) {
+    st.innerHTML = `<span class="badge ${ta.false_passes === 0 ? 'ok' : 'warn'}">Grader Trust Audit: ${ta.passed_cases}/${ta.total_cases} Passed (${(ta.pass_rate * 100).toFixed(1)}%) &middot; ${ta.false_passes} False Passes &middot; ${ta.unscorable_caught} Hedged/Truncated Unscorable Caught</span>`;
+  }
   const mut = (overviewData && overviewData.mutation) || { results: [] };
   document.getElementById('mutation-table').innerHTML = `
     <table>
@@ -2032,14 +2411,17 @@ function renderEvalTab(flash = false) {
 
 async function runMutationsLive() {
   const st = document.getElementById('mutation-run-status');
-  if (st) st.textContent = 'Running all 12 broken-circuit guardrail tests right now...';
+  if (st) st.textContent = 'Running all 18 AST, pixel-gate & question-leak guardrail tests right now...';
   const t0 = performance.now();
   const res = await fetch('/api/mutate-test', { method: 'POST' });
   overviewData.mutation = await res.json();
   const ms = Math.round(performance.now() - t0);
   const nowStr = new Date().toLocaleTimeString();
   if (st) {
-    st.innerHTML = `<b>Verified live at ${esc(nowStr)} (${ms} ms):</b> All <b>${overviewData.mutation.mutants_killed}/${overviewData.mutation.total_mutants}</b> planted errors caught &amp; blocked.`;
+    const frrTxt = overviewData.mutation.clean_control_false_rejection_rate != null
+      ? ` &middot; Clean-Control FRR: ${(overviewData.mutation.clean_control_false_rejection_rate * 100).toFixed(1)}%`
+      : '';
+    st.innerHTML = `<b>Verified live at ${esc(nowStr)} (${ms} ms):</b> All <b>${overviewData.mutation.mutants_killed}/${overviewData.mutation.total_mutants}</b> planted errors caught &amp; blocked${frrTxt}.`;
   }
   renderKPIs();
   renderEvalTab(true);

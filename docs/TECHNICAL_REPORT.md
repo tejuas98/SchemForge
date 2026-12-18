@@ -1,7 +1,7 @@
 # SchemForge: Technical Architecture, Validation Proof & System Findings
 
-**Version:** 0.2.0 (`Whole-Circuit Multi-Domain Release`)  
-**Repository:** [tejuas98/challng](https://github.com/tejuas98/challng)
+**Version:** 0.3.0 (`Pixel-Gate, Frontier & RLVR Release`)  
+**Repository:** [tejuas98/SchemForge](https://github.com/tejuas98/SchemForge)
 
 ---
 
@@ -22,13 +22,15 @@ In PCB fabrication QA, industrial PLC automation, power-grid control rooms, and 
 SchemForge strictly isolates answer synthesis from vision or language models:
 
 ```text
-Seed + 6 Axes --> Formal SchematicSpec (Netlist + Coordinates) --> Deterministic Exact Solver --> Ground Truth + Step-by-Step Proof
-                          |                                                                                   |
-                          v                                                                                   v
-               IEEE Vector CAD Renderer --> Optical Degradation --> 5-Gate Independent Quality Audit --> Audited TaskPackage
+Seed + 6 Axes --> Formal SchematicSpec (Netlist + Coordinates) --> Deterministic Exact Solver / Occlusion Target --> Ground Truth + Proof
+                          |                                                                                                         |
+                          v                                                                                                         v
+               IEEE Vector CAD Renderer --> Optical / Occlusion Profile --> Spec-Blind Pixel-Gate + Multi-Gate Audit --> Audited Task / RLVR / Harbor
 ```
 
-1. **Formal Netlist & Multi-Domain Solvers ([`src/schemforge/solver.py`](../src/schemforge/solver.py)):**
+1. **Spec-Blind Pixel-Only Verification Gate ([`src/schemforge/pixel_gate.py`](../src/schemforge/pixel_gate.py)):**
+   Import-isolated (`0` imports from `solver.py`, `generator.py`, or ground-truth netlists). Inspects rendered PNG pixels + safe geometric ROI coordinates after border deskewing to verify: (a) OPEN switch air gaps vs CLOSED continuous blades, (b) blown fuse gaps vs intact filaments, (c) NAND/NOR/NOT inversion bubble stroke rings & paper cores vs plain wire stems, (d) curved bridge arcs vs solid solder junction dots + inter-rail isolation, (e) `768px` model-input contrast & outer margin clip guards, and (f) decisive glare/crop occlusion (`CANNOT_DETERMINE` safety abstention). Quarantined candidates log transparently to `rejected.jsonl`.
+2. **Formal Netlist & Multi-Domain Solvers ([`src/schemforge/solver.py`](../src/schemforge/solver.py)):**
    - **Boolean DAG Evaluator (`solve_logic_network`):** Traverses explicit port-level connections across `5V`/`12V`/`24V` sources, switches, fuses, and IEEE logic gates (`AND`, `OR`, `NAND`, `NOR`, `XOR`, `NOT`) with memoized recursion, cycle guards, fault injection, and hypothetical single-switch toggle perturbations (`switch_toggle_override`).
    - **Conductivity BFS (`solve_conductivity_graph`):** Computes energized rails and multi-lamp power subsets (`L1, L2`, `L2, L3`, `NONE`) over active edges; unjoined orthogonal crossing arcs remain isolated unless connected topology links them.
    - **Exact Rational Impedance & Ohm's Law Solver (`eval_resistance_tree` / `solve_equivalent_resistance`):** Uses Python `fractions.Fraction` over recursive Series/Parallel switch-gated resistor subtrees to output exact Ohms (`35 Ohm`, `109.29 Ohm`) and powered DC load current in milliamps (`120 mA`, `55.81 mA`, `0 mA`).
@@ -43,7 +45,7 @@ Seed + 6 Axes --> Formal SchematicSpec (Netlist + Coordinates) --> Deterministic
 
 ## 3. Seven Task Families & Meaningful Six-Axis Variation Strategy
 
-Rather than tweaking chart colors or repeating one template, SchemForge generates genuine visual variety across **7 distinct schematic families**, **3 difficulty tiers**, **4 CAD themes**, **4 camera/scan degradations**, **2 label modes**, and **semantic-preserving invariance pairs**:
+Rather than tweaking chart colors or repeating one template, SchemForge generates genuine visual variety across **7 distinct schematic families**, **4 difficulty tiers** (`EASY`, `MEDIUM`, `HARD`, `FRONTIER`), **4 CAD themes**, **6 optical/occlusion profiles** (`CLEAN`, `OFFICE_SCAN`, `MOBILE_PHOTO`, `LOW_CONTRAST_FAX`, `OCCLUDED_CROP`, `GLARE_OBSTRUCTED`), **2 label modes**, and **semantic-preserving invariance pairs**:
 
 1. `state_propagation`: Multi-hop boolean circuits (`SW1..SW4`, inline fuse `F1`, `U_NOT`, `U1..U3`) plus genuinely unscripted multi-layer arbitrary procedural DAGs (`_generate_arbitrary_dag_core`), single-LED states, 4-way combined dual-LED vectors (`L1=..., L2=...`), and hypothetical switch-flip what-if questions.
 2. `bridge_vs_junction`: 2-bus and 3-bus distribution grids with explicit solder dots, bridge jumps, and fuses querying multi-lamp energized subsets (`L2, L3`, `L1, L2`, `NONE`) and single-lamp reachability.
@@ -57,18 +59,19 @@ Rather than tweaking chart colors or repeating one template, SchemForge generate
 
 ## 4. Validation Evidence & Mutation Testing Proof
 
-Verified on both the **70-task full reference suite** (`artifacts/sample_dataset`) and the **35-task multi-tier public showcase** (`showcase/sample_dataset`) generated at `seed=42` ([`artifacts/validation_report.json`](../artifacts/validation_report.json), [`showcase/validation_report.json`](../showcase/validation_report.json), [`showcase/mutation_report.json`](../showcase/mutation_report.json), [`showcase/validation_test_log.txt`](../showcase/validation_test_log.txt)):
+Verified directly from committed JSON reports ([`artifacts/validation_report.json`](../artifacts/validation_report.json), [`showcase/validation_report.json`](../showcase/validation_report.json), [`showcase/validation_frontier_report.json`](../showcase/validation_frontier_report.json), [`showcase/mutation_report.json`](../showcase/mutation_report.json), [`showcase/trust_audit_report.json`](../showcase/trust_audit_report.json), [`showcase/validation_test_log.txt`](../showcase/validation_test_log.txt)):
 
+<!-- SYNC:VALIDATION_SUMMARY_START -->
 | Verification Gate | Result | Evidence |
 | :--- | :---: | :--- |
-| Automated Unit, Scale & API Suite (`pytest -v`) | **11 / 11 Passed** | [`tests/test_schemforge.py`](../tests/test_schemforge.py) & [`showcase/validation_test_log.txt`](../showcase/validation_test_log.txt) |
-| High-Throughput Factory Scalability (`--lazy-render`) | **10,007 tasks / 3.22s** | 3,110 tasks/s multi-family; 10,000 custom DSL variations in **11.85s** (844/s) |
-| Full Benchmark Validation (`70` Tasks / `7` Families) | **100.0% (70 / 70 Passed)** | `failed_ids: []`, `0` BBox collisions, `8.32x` mean contrast, `14/14` invariance twins |
-| GitHub Showcase Validation (`35` Tasks / `easy+med+hard`) | **100.0% (35 / 35 Passed)** | `failed_ids: []`, `0` BBox collisions, `7.14x` mean contrast, `14/14` invariance twins |
-| Independent Tesseract OCR Token Audit | **0.633 Recall** | Automatic dark-mode polarity normalization + `2x` Lanczos upscale |
-| Planted Bug Mutation Kill Suite | **12 / 12 (100.0%)** | Kills injected gate, switch, fuse, bridge, resistor, fault, bbox, whole-board & perturbation bugs |
+| Reference Suite Validation (`70` Tasks / `7` Families) | **100.0% (70/70 Passed)** | `failed_ids: 0`, `8.32x` mean contrast, `14/14` invariance twins |
+| Public Showcase Validation (`35` Tasks) | **100.0% (35/35 Passed)** | `failed_ids: 0`, `7.14x` mean contrast, `14/14` invariance twins, `100.0%` pixel-gate, `0` rejected |
+| Stratified Frontier + Occlusion Study (`147` Tasks) | **100.0% (147/147 Passed)** | `failed_ids: 0`, `10.72x` 768px contrast, `14/14` invariance twins, `100.0%` pixel-gate, `0` rejected |
+| Planted Bug Mutation Kill Suite (`18` Mutants) | **18/18 (100.0%)** | Kills solver, bbox, pixel-gate & question-leak faults (clean-control FRR: `0.0%`) |
+| Grader Trust Audit (`56` Adversarial Strings) | **56/56 (100.0%)** | `0` false passes on hedged/contradictory strings |
+<!-- SYNC:VALIDATION_SUMMARY_END -->
 
-### Planted Software & Validator Mutants Killed (12 / 12)
+### Planted Software, Pixel-Gate & Leak Mutants Killed (18 / 18) + Clean FRR (0.0%)
 - `M01_DROP_NAND_BUBBLE`: Dropping IEEE inversion bubble on `(1, 1)` NAND gate caught (`OFF` vs `ON`).
 - `M02_IGNORE_OPEN_SWITCH`: Conducting through open switch caught via netlist state delta.
 - `M03_IGNORE_BLOWN_FUSE`: Conducting across blown fuse caught (`TP1/L1` delta).
@@ -81,6 +84,14 @@ Verified on both the **70-task full reference suite** (`artifacts/sample_dataset
 - `M10_COUNTERFACTUAL_COLLAPSE`: Distinguishes active counterfactual edits from invariant zero-diff controls.
 - `M11_WHOLE_SYSTEM_LOGIC_OHM_COUPLING`: Caught decoupled Ohm's-law mutant when blown fuse `F1` disables whole-system load bank (`0 mA`).
 - `M12_SWITCH_TOGGLE_WHATIF`: Caught mutant ignoring single-switch perturbation (`base=ON -> toggled=OFF`).
+- `M13_PIXEL_ERASE_NAND_BUBBLE`: Pixel mutant erasing rendered NAND bubble pixels into plain wire stem caught (`PIXEL_BUBBLE_MISMATCH`).
+- `M14_PIXEL_BRIDGE_OPEN_SWITCH`: Pixel mutant bridging OPEN switch air gap with ink caught (`PIXEL_SWITCH_MISMATCH`).
+- `M15_PIXEL_WELD_BLOWN_FUSE`: Pixel mutant welding blown fuse gap shut caught (`PIXEL_FUSE_MISMATCH`).
+- `M16_PIXEL_SMUDGE_CROSSING_DOT`: Pixel mutant smudging bridge arc into filled solder dot caught (`PIXEL_CROSSING_MISMATCH`).
+- `M17_PIXEL_CLIP_MARGIN`: Pixel mutant clipping ink across outer canvas margin caught (`TOP_MARGIN_INK_CLIP`).
+- `M18_QUESTION_ANSWER_LEAK`: Prompt leakage injector caught (`question_leak_detected=True`).
+- **Grader Trust Audit (`56` Adversarial Prediction Strings):** `100.0%` (`56/56` passed, `0` false passes) rejecting `"Either ON or OFF"`, `"SW1=ON therefore NOT OFF"`, `"60 Ohm or 30 Ohm"`, `"C"` inside words like `"CIRCUIT"`, contradictory `<think>` vs answer blocks, unclosed `<think>` tags, and truncated prose (`unscorable_count` tracked separately from wrong answers).
+- **Post-Training & Harbor `0.25` Ecosystem ([`src/schemforge/exporters.py`](../src/schemforge/exporters.py)):** Exports Harbor `0.25` agent evaluation tasks (`nop=0.0`, `oracle=1.0`), grounded `<box>` `[0..1000]` Chain-of-Thought SFT/DPO datasets, and a zero-dependency RLVR verifier (`schemforge_rlvr_reward.py` with IoU grounding gating against box-spraying and lucky guesses).
 
 ### 4.1 Documented Pipeline Failure Cases & Engineering Fixes
 
@@ -95,38 +106,49 @@ Verified on both the **70-task full reference suite** (`artifacts/sample_dataset
 
 ## 5. Empirical Evaluation Findings (Deterministic Baselines + Live VLMs)
 
-### 5A. Full 70-Task Reference Benchmark & 35-Task Multi-Tier Showcase (0 Errors)
+<!-- SYNC:EVAL_SUMMARY_START -->
+### 5A. Full Reference & Multi-Tier Showcase Baselines (Zero API Errors)
 
 | Dataset Scope | `oracle_solver` | `blind_random` | `ocr_tesseract_heuristic` | Local `ollama:qwen2.5vl:3b` |
 | :--- | :---: | :---: | :---: | :---: |
-| **Full 70-Task Suite (`artifacts/`, 10/family)** | **100.00%** (70/70) | **27.14%** (19/70) | **20.00%** (14/70) | *(evaluated on 35-task showcase)* |
-| **Multi-Tier Showcase (`showcase/`, 35 tasks)** | **100.00%** (35/35) | **31.43%** (11/35) | **20.00%** (7/35) | **17.14%** (6/35, `mean 11.85s`) |
+| **Reference Suite (`artifacts/`, 70 tasks)** | **100.00%** (70/70, 95% CI [94.8%, 100.0%]) | **27.14%** (19/70, 95% CI [18.1%, 38.5%]) | **20.00%** (14/70, 95% CI [12.3%, 30.8%]) | *(evaluated on showcase)* |
+| **Public Showcase (`showcase/`, 35 tasks)** | **100.00%** (35/35, 95% CI [90.1%, 100.0%]) | **31.43%** (11/35, 95% CI [18.6%, 48.0%]) | **20.00%** (7/35, 95% CI [10.0%, 35.9%]) | **17.14%** (6/35, 95% CI [8.1%, 32.7%]) |
 
-Across the **35-task multi-tier showcase**, `ollama:qwen2.5vl:3b` achieved only **17.14%** (`0/5` on `whole_system`, `0/5` on `fault_diagnosis`, `0/10` on `low_contrast_fax`, and **28.57%** invariance pair agreement across the 7 transformed twins).
+### 5B. Stratified Frontier + Occlusion Benchmark Study
 
-### 5B. Matched 14-Task `medium` + `hard` Whole-Circuit VLM Comparison (All 7 Families, 0 Errors)
+| Model / Baseline | Overall (95% Wilson CI) | `easy / med / hard / frontier` | `annotated / symbol_only` | `occluded / glare` | Weakest Family | Top Attributed Error | Latency |
+| :--- | :---: | :---: | :---: | :---: | :--- | :--- | :---: |
+| **blind_random** | **23.81%** (35/147, [17.6%, 31.3%]) | 20% / 20% / 32% / 23% | 33.3% / 21.1% | 15.8% / 21.7% | `equivalent_resistance` (**9.5%**, 2/21) | `hallucinated_when_occluded` (34), `false_abstention` (24) | 0.03 ms |
+| **ocr_tesseract_heuristic** | **21.77%** (32/147, [15.9%, 29.1%]) | 18% / 11% / 24% / 34% | 24.2% / 21.1% | 0.0% / 0.0% | `equivalent_resistance` (**0.0%**, 0/21) | `hallucinated_when_occluded` (39), `other_reasoning_error` (30) | 6.20 ms |
+| **oracle_solver** | **100.00%** (147/147, [97.5%, 100.0%]) | 100% / 100% / 100% / 100% | 100.0% / 100.0% | 100.0% / 100.0% | None (100% across all families) | - | 0.00 ms |
 
-Evaluated across the exact same **14 non-trivial `medium` + `hard` tasks** ([`showcase/sample_dataset/dataset_medium_hard_14.jsonl`](../showcase/sample_dataset/dataset_medium_hard_14.jsonl), 2 tasks per family across `clean`, `office_scan`, `mobile_photo`, `low_contrast_fax`, and `symbol_only` vs `annotated`; **`valid_calls: 14`, `error_count: 0`** on every model):
+### 5C. Cached 14-Task VLM & Baseline Comparison (Exact Split Metadata from JSON)
 
-| Model / System | Overall | `medium` / `hard` | `annotated` / `symbol_only` | Weakest Family Breakdown | Latency / Task |
-| :--- | :---: | :---: | :---: | :--- | :---: |
-| **Oracle Formal Solver** | **100.00%** (14/14) | 100% / 100% | 100% / 100% | None (Exact AST Solver Ceiling) | 0.00 ms |
-| **Gemini 3.1 Flash-Lite** (`gemini`) | **92.86%** (13/14) | 85.7% / 100% | 100% / 90.0% | `bridge_vs_junction` (**50.0%**, 1/2) | 5,270.44 ms |
-| **Gemini 3.5 Flash-Lite** (`gemini`) | **85.71%** (12/14) | 100% / 71.4% | 100% / 80.0% | `equivalent_resistance` (**50.0%**, 1/2), `counterfactual_pair` (**50.0%**, 1/2) | 4,008.05 ms |
-| **Tesseract OCR Heuristic** | **50.00%** (7/14) | 57.1% / 42.9% | 50.0% / 50.0% | `equivalent_resistance` (**0%**), `fault_diagnosis` (**0%**) | ~300 ms |
-| **Blind Random Baseline** | **42.86%** (6/14) | 57.1% / 28.6% | 50.0% / 40.0% | `equivalent_resistance` (**0%**), `state_propagation` (**0%**) | 0.01 ms |
-| **Ollama Qwen2.5-VL-3B** (local) | **21.43%** (3/14) | 28.6% / 14.3% | 0.0% / 30.0% | `whole_system` (**0%**), `fault_diagnosis` (**0%**), `bridge_vs_junction` (**0%**), `equivalent_resistance` (**0%**) | ~12,000 ms |
+| Model / System | Split Scope (`by_difficulty`) | Overall (95% Wilson CI) | `annotated / symbol_only` | Weakest Family Breakdown | Errors | Latency / Task |
+| :--- | :--- | :---: | :---: | :--- | :---: | :---: |
+| **oracle_solver** (`eval_oracle_solver_14.json`) | `hard` (7/7), `medium` (7/7) | **100.00%** (14/14, [78.5%, 100.0%]) | 100.0% / 100.0% | None (100% across all families) | 0 | 0.00 ms |
+| **gemini:gemini-3.5-flash-lite** (`eval_gemini_35_flash_lite.json`) | `hard` (5/7), `medium` (7/7) | **85.71%** (12/14, [60.1%, 96.0%]) | 100.0% / 80.0% | `counterfactual_pair` (**50.0%**, 1/2), `equivalent_resistance` (**50.0%**, 1/2) | 0 | 4,008.05 ms |
+| **gemini:gemini-3.1-flash-lite** (`eval_gemini_31_flash_lite.json`) | `easy` (12/14) | **85.71%** (12/14, [60.1%, 96.0%]) | 100.0% / 83.3% | `whole_system` (**0.0%**, 0/2) | 0 | 6,446.09 ms |
+| **openrouter:nvidia/nemotron-3.5-super-vl:free** (`eval_openrouter_nemotron_free.json`) | `easy` (8/14) | **57.14%** (8/14, [32.6%, 78.6%]) | 100.0% / 50.0% | `whole_system` (**0.0%**, 0/2) | 0 | 24,560.36 ms |
+| **ocr_tesseract_heuristic** (`eval_ocr_heuristic_14.json`) | `hard` (3/7), `medium` (4/7) | **50.00%** (7/14, [26.8%, 73.2%]) | 50.0% / 50.0% | `equivalent_resistance` (**0.0%**, 0/2), `fault_diagnosis` (**0.0%**, 0/2) | 0 | 309.33 ms |
+| **blind_random** (`eval_blind_random_14.json`) | `hard` (2/7), `medium` (4/7) | **42.86%** (6/14, [21.4%, 67.4%]) | 25.0% / 50.0% | `equivalent_resistance` (**0.0%**, 0/2), `state_propagation` (**0.0%**, 0/2) | 0 | 0.01 ms |
+| **ollama:qwen2.5vl:3b (14 med/hard)** (`eval_ollama_qwen25vl_14.json`) | `hard` (1/7), `medium` (2/7) | **21.43%** (3/14, [7.6%, 47.6%]) | 0.0% / 30.0% | `bridge_vs_junction` (**0.0%**, 0/2), `equivalent_resistance` (**0.0%**, 0/2) (+2 more) | 0 | 11,834.15 ms |
+<!-- SYNC:EVAL_SUMMARY_END -->
 
-*(Note: Full evaluation reports saved cleanly in [`showcase/eval_gemini_31_flash_lite.json`](../showcase/eval_gemini_31_flash_lite.json), [`showcase/eval_gemini_35_flash_lite.json`](../showcase/eval_gemini_35_flash_lite.json), [`showcase/eval_ollama_qwen25vl.json`](../showcase/eval_ollama_qwen25vl.json), [`showcase/eval_ocr_heuristic.json`](../showcase/eval_ocr_heuristic.json), [`showcase/eval_blind_random.json`](../showcase/eval_blind_random.json), and [`artifacts/`](../artifacts/); matched 5-model 7-family charts in [`showcase/charts/`](../showcase/charts/).)*
+*(Note: Full evaluation reports saved cleanly in [`showcase/eval_gemini_31_flash_lite.json`](../showcase/eval_gemini_31_flash_lite.json), [`showcase/eval_gemini_35_flash_lite.json`](../showcase/eval_gemini_35_flash_lite.json), [`showcase/eval_openrouter_nemotron_free.json`](../showcase/eval_openrouter_nemotron_free.json), [`showcase/eval_ollama_qwen25vl.json`](../showcase/eval_ollama_qwen25vl.json), [`showcase/eval_ocr_heuristic.json`](../showcase/eval_ocr_heuristic.json), [`showcase/eval_blind_random.json`](../showcase/eval_blind_random.json), and [`artifacts/`](../artifacts/); matched charts in [`showcase/charts/`](../showcase/charts/).)*
 
-### Observed Visual Failure Modes Across Evaluated Models
+### Observed Visual & Counterfactual Attributed Failure Modes Across Evaluated Models
 
-1. **Gemini 3.1 Flash-Lite — Crossbar Bridge vs. Solder Dot Hallucination (`task_0015_bridge_med`, `low_contrast_fax`):**
-   On a 3-bus `low_contrast_fax` distribution schematic where **BUS1** (`0V`) and **BUS2** (`0V`) cross **BUS3** (`5V`), `gemini-3.1-flash-lite` scored **100%** on hard multi-stage schematics yet failed `task_0015_bridge_med`, claiming *"The line from BUS3 goes to a junction dot at coordinate B3. From there, it goes to SW1... All three lamps (L1, L2, and L3) are connected to the same 5V BUS3 rail... ANSWER: L1, L2, L3"* instead of the true energized set **`L2, L3`** (since `L1` actually tapped `0V BUS1`!).
-2. **Gemini 3.5 Flash-Lite — Open Switch Blade & Gate Inversion Bubble Misses (`task_0023_equiva_har` & `task_0025_counte_har`):**
+1. **Gemini 3.1 Flash-Lite (`12/14`, `85.71%` on `easy`) — `ignored_logic_interlock_gate` (`2/2` whole_system errors):**
+   Scored `100%` on the 6 single-domain `easy` pairs yet scored `0/2` (`0.0%`) on `whole_system`, outputting `400 mA` instead of `0 mA` by computing the load resistor bank current without verifying that open switches kept `L1 = OFF`.
+2. **Gemini 3.5 Flash-Lite (`12/14`, `85.71%` on `medium + hard`) — `ignored_open_switch` + `ignored_nand_nor_bubble` (`task_0023_equiva_har` & `task_0025_counte_har`):**
    On the hard 3-stage `12V` Ohm's Law ladder (`task_0023_equiva_har`), switch `SW2` was drawn tilted **OPEN** (`R4 = 100 Ohm` alone in Stage 2, total `215 Ohm -> 55.81 mA`), yet `gemini-3.5-flash-lite` misread `SW2` as **CLOSED** (`100 || 100 = 50 Ohm -> 165 Ohm -> 72.73 mA`). On the hard `office_scan` twin-panel counterfactual sheet (`task_0025_counte_har`), Panel B removed the output inversion bubble on gate `U2` (`NOR` -> `OR`, changing `L2` from `OFF` to `ON`), yet `gemini-3.5-flash-lite` hallucinated *"Panel B: U2 has a bubble at its output (NOR gate)... ANSWER: OFF -> OFF"* (`OFF -> ON` missed).
-3. **Local Edge VLM `Qwen2.5-VL-3B` — Complete Multi-Domain Breakdown (`17.14%` on 35 tasks):**
-   Achieved **0.0%** on `whole_system` (`0/5`), **0.0%** on `fault_diagnosis` (`0/5`), and **0.0%** on `low_contrast_fax` (`0/10`), misreading `"5V"` labels as `"SV"` on `task_0003_bridge_inv` (`kicad_blueprint` `mobile_photo`) and dropping to **28.57%** invariance agreement across visual style transforms.
+3. **OpenRouter `nvidia/nemotron-3.5-super-vl:free` (`8/14`, `57.14%` on `easy`) — `unscorable_format` (`5/14` responses):**
+   Counterfactual attribution + strict trust-audit normalization flagged `5` unparseable outputs (truncated reasoning mid-sentence or literal placeholder echoes) alongside `1` reasoning miss.
+4. **Local Edge VLM `Qwen2.5-VL-3B` — Multi-Domain & Bubble Drop Breakdown (`17.14%` on 35 tasks, `21.43%` on 14 `medium+hard`):**
+   Achieved **0.0%** on `whole_system` (`0/5`), **0.0%** on `fault_diagnosis` (`0/5`), and **0.0%** on `low_contrast_fax` (`0/10`), dropping `9` `ignored_nand_nor_bubble` predictions on `35` tasks and achieving only **28.57%** invariance agreement (`2/7` pairs consistent).
+5. **Stratified `147`-Task Frontier + Occlusion Study (Deterministic Baselines + Zero-Key Replay):**
+   Includes `35` `FRONTIER` sheets and `42` decisive-evidence occlusion sheets (`CANNOT_DETERMINE`). `oracle_solver` solves `147/147` (`100.0%`, `42/42` abstained cleanly), while `blind_random` (`repeats=3`) scores `23.81%` (`pass@1 = 23.81%`, `pass@3 = 44.90%`, `pass^3 = 2.04%`, `reliability_gap = 42.86%`, `34/42` hallucinated guesses when occluded) and `ocr_tesseract_heuristic` scores `21.77%` (`39/42` hallucinated when occluded). *(No external VLM API keys or local Ollama daemon were configured in the verification host; run the CLI command below with `.env` keys to score frontier VLMs on `showcase/frontier_study/dataset.jsonl`.)*
 
 ---
 
@@ -134,18 +156,21 @@ Evaluated across the exact same **14 non-trivial `medium` + `hard` tasks** ([`sh
 
 - **Evaluated Vision-Language Models:**
   - **Google Gemini 3.1 Flash-Lite (`gemini:gemini-3.1-flash-lite`)** & **Gemini 3.5 Flash-Lite (`gemini:gemini-3.5-flash-lite`)** via `google-genai` SDK (`GEMINI_API_KEY` supplied exclusively via runtime environment variables; never saved in repo files).
+  - **OpenRouter Nemotron-3.5-Super-VL (`openrouter:nvidia/nemotron-3.5-super-vl:free`)** via OpenAI-compatible OpenRouter endpoint.
   - **Qwen2.5-VL-3B (`ollama:qwen2.5vl:3b`)** via local Ollama inference (`http://127.0.0.1:11434/api/chat`).
-- **Verification & Engineering Stack:** Python 3.14, Pydantic v2, `fractions.Fraction`, Matplotlib + Pillow CAD/optical degradation, Tesseract OCR (`--psm 11`), `pytest`, 12-mutant kill suite (`schemforge.mutation`), FastAPI + `uvicorn` Drafting Bench (`http://127.0.0.1:8766`).
-- **AI Assistance Disclosure:** An AI coding assistant collaborated on software refactoring, UI styling, and report drafting; every circuit solver proof, 5-gate audit, mutation run, and model evaluation metric was deterministically executed and logged directly in repository outputs.
+- **Verification & Engineering Stack:** Python 3.10+, Pydantic v2, `fractions.Fraction`, NumPy + Pillow CAD/optical degradation & spec-blind `pixel_gate`, Tesseract OCR (`--psm 11`), `pytest`, `18`-mutant kill suite (`schemforge.mutation`), `56`-case grader trust audit (`schemforge.evaluator`), counterfactual attribution (`schemforge.attribution`), Harbor `0.25` & RLVR exporter (`schemforge.exporters`), FastAPI + `uvicorn` Drafting Bench (`http://127.0.0.1:8765`).
+- **AI Assistance Disclosure:** An AI coding assistant collaborated on software refactoring, UI styling, and report drafting; every circuit solver proof, pixel-gate verification, mutation run, grader trust audit, and model evaluation metric was deterministically executed and logged directly in repository outputs.
 
 ```bash
-# 1. Run tests, 12/12 mutation suite, and 70-task dataset generation
+# 1. Run tests, 18/18 mutation suite, 56/56 trust audit, and frozen 147-task Frontier + Occlusion benchmark
 PYTHONPATH=src .venv/bin/pytest -v
-PYTHONPATH=src .venv/bin/python -m schemforge.cli generate --count 63 --seed 42 --workers 2 --emit-svg --out artifacts/sample_dataset
-PYTHONPATH=src .venv/bin/python -m schemforge.cli validate --dataset artifacts/sample_dataset/dataset.jsonl --out artifacts/validation_report.json
+PYTHONPATH=src .venv/bin/python -m schemforge.cli generate --count 140 --seed 2026 --workers 2 --out showcase/frontier_study --no-ocr --include-frontier --include-occluded
+PYTHONPATH=src .venv/bin/python -m schemforge.cli validate --dataset showcase/frontier_study/dataset.jsonl --out showcase/validation_frontier_report.json --no-ocr
 PYTHONPATH=src .venv/bin/python -m schemforge.cli mutate-test --out showcase/mutation_report.json
+PYTHONPATH=src .venv/bin/python -m schemforge.cli trust-audit --out showcase/trust_audit_report.json
+python scripts/sync_docs.py --check
 
-# 2. Evaluate local & cloud VLMs on multi-tier showcase split
-PYTHONPATH=src .venv/bin/python -m schemforge.cli evaluate --dataset showcase/sample_dataset/dataset.jsonl --provider ollama --model qwen2.5vl:3b --out showcase/eval_ollama_qwen25vl.json
-GEMINI_API_KEY="your_key" PYTHONPATH=src .venv/bin/python -m schemforge.cli evaluate --dataset showcase/sample_dataset/dataset_medium_hard_14.jsonl --provider gemini --model gemini-3.1-flash-lite --delay 4.2 --out showcase/eval_gemini_31_flash_lite.json
+# 2. Evaluate Frontier + Occlusion baselines & live cloud/local VLMs
+PYTHONPATH=src .venv/bin/python -m schemforge.cli evaluate --dataset showcase/frontier_study/dataset.jsonl --provider blind_random --repeats 3 --out showcase/eval_frontier_blind_random.json
+GEMINI_API_KEY="your_key" PYTHONPATH=src .venv/bin/python -m schemforge.cli evaluate --dataset showcase/frontier_study/dataset.jsonl --provider gemini --model gemini-3.1-flash-lite --delay 4.2 --out showcase/eval_frontier_gemini.json
 ```

@@ -24,6 +24,7 @@ class DifficultyTier(str, Enum):
     EASY = "easy"
     MEDIUM = "medium"
     HARD = "hard"
+    FRONTIER = "frontier"
 
 class ThemeStyle(str, Enum):
     IEEE_CLASSIC = "ieee_classic"
@@ -36,6 +37,8 @@ class DegradationProfile(str, Enum):
     OFFICE_SCAN = "office_scan"
     MOBILE_PHOTO = "mobile_photo"
     LOW_CONTRAST_FAX = "low_contrast_fax"
+    OCCLUDED_CROP = "occluded_crop"
+    GLARE_OBSTRUCTED = "glare_obstructed"
 
 class LabelMode(str, Enum):
     ANNOTATED = "annotated"
@@ -158,6 +161,12 @@ class QualityAudit(BaseModel):
     ocr_detected_tokens: list[str] = Field(default_factory=list)
     ocr_target_recall: float = 0.0
     notes: list[str] = Field(default_factory=list)
+    pixel_gate_passed: Optional[bool] = None
+    pixel_gate_768_contrast: Optional[float] = None
+    pixel_gate_clip_violations: list[str] = Field(default_factory=list)
+    pixel_gate_rois: list[dict[str, Any]] = Field(default_factory=list)
+    pixel_gate_notes: list[str] = Field(default_factory=list)
+    question_leak_detected: bool = False
 
 class TaskPackage(BaseModel):
     task_id: str

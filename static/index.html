@@ -201,6 +201,7 @@ try {
             <option value="easy">Easy</option>
             <option value="medium">Medium</option>
             <option value="hard">Hard</option>
+            <option value="frontier">Frontier (Stress)</option>
           </select>
         </label>
         <label class="field">Scan Look
@@ -210,6 +211,8 @@ try {
             <option value="office_scan">Scanned Page</option>
             <option value="mobile_photo">Phone Camera Photo</option>
             <option value="low_contrast_fax">Faded / Low Contrast</option>
+            <option value="occluded_crop">Occluded / Cropped (Abstain)</option>
+            <option value="glare_obstructed">Glare Obstructed (Abstain)</option>
           </select>
         </label>
         <label class="field">Search
@@ -263,6 +266,7 @@ try {
                   <option value="easy">Easy Only</option>
                   <option value="medium">Medium Only</option>
                   <option value="hard">Hard Only</option>
+                  <option value="frontier">Frontier (Stress Test)</option>
                 </select>
               </label>
               <label class="line-field">Drawing Style
@@ -292,6 +296,8 @@ try {
                   <option value="office_scan">Scanned Page Only</option>
                   <option value="mobile_photo">Phone Photo Only</option>
                   <option value="low_contrast_fax">Faded Print Only</option>
+                  <option value="occluded_crop">Occluded Crop (Abstain)</option>
+                  <option value="glare_obstructed">Glare Obstructed (Abstain)</option>
                 </select>
               </label>
               <details class="advanced-box" style="width:auto; border-top:none; margin-top:0; padding-top:0;">
@@ -376,6 +382,7 @@ try {
               <option value="easy">Easy</option>
               <option value="medium" selected>Medium</option>
               <option value="hard">Hard</option>
+              <option value="frontier">Frontier</option>
             </select>
             <select id="g-theme" title="Preview Paper Style" onchange="onPreviewOptionChange('style')">
               <option value="ieee_classic" selected>Blue-Grid</option>
@@ -388,6 +395,8 @@ try {
               <option value="office_scan">Scanned</option>
               <option value="mobile_photo">Phone Photo</option>
               <option value="low_contrast_fax">Faded Fax</option>
+              <option value="occluded_crop">Occluded (Abstain)</option>
+              <option value="glare_obstructed">Glare (Abstain)</option>
             </select>
             <select id="g-lbl" title="Preview Labels" onchange="onPreviewOptionChange('style')">
               <option value="symbol_only">Symbols Only</option>
@@ -493,6 +502,10 @@ SW2 -> U2</textarea>
           <svg viewBox="0 0 16 16" width="12" height="12" fill="currentColor"><path d="M4 2.5v11l9-5.5-9-5.5z"/></svg>
           Run Test
         </button>
+        <button type="button" id="replay-study-btn" class="secondary" onclick="loadAndReplayStudy()" title="Replay cached multi-model benchmark, Wilson CIs, drop curves & error attribution with zero API keys">
+          <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="var(--copper)" stroke-width="1.7" stroke-linecap="round"><path d="M3 3.5v9l4.5-4.5L3 3.5zM8.5 3.5v9L13 8 8.5 3.5z"/></svg>
+          Load &amp; Replay Verified Benchmark Study
+        </button>
         <button type="button" class="secondary" onclick="resetEvalCharts()" title="Remove custom live runs from charts">
           <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M2.5 8a5.5 5.5 0 0 1 9.4-3.9L13.5 5.5"/><path d="M13.5 2.5v3h-3"/><path d="M13.5 8a5.5 5.5 0 0 1-9.4 3.9L2.5 10.5"/></svg>
           Reset Charts
@@ -552,21 +565,28 @@ SW2 -> U2</textarea>
     </div>
 
     <div id="live-eval-box" class="panel-box hidden" style="margin-bottom:14px;"></div>
+    <div id="replay-study-box" class="panel-box hidden" style="margin-bottom:14px;"></div>
 
     <div class="charts-grid" id="charts-grid"></div>
     <div class="panel-box" style="margin-top:14px;">
       <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; border-bottom:1px solid var(--border-light); padding-bottom:8px; margin-bottom:10px;">
         <h3 style="display:flex; align-items:center; gap:7px; margin:0; border:none; padding:0;">
           <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="var(--copper)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2L3 4.2v3.6c0 3.3 2.1 5.6 5 6.4 2.9-.8 5-3.1 5-6.4V4.2L8 2z"/><path d="M5.8 8l1.6 1.6 3-3.2"/></svg>
-          <span>Automatic Quality Self-Check (12 Broken-Circuit Guardrail Tests)</span>
+          <span>Automatic Quality Self-Check (18 AST, Pixel-Gate &amp; Leak Guardrail Tests)</span>
         </h3>
-        <button type="button" class="primary" onclick="runMutationsLive()">
-          <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M8 2v2.5M8 11.5V14M2 8h2.5M11.5 8H14"/><circle cx="8" cy="8" r="2.2"/></svg>
-          <span>Run All Guardrail Checks Live</span>
-        </button>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="secondary" onclick="runTrustAuditLive()">
+            <span>Run 56-Case Grader Trust Audit</span>
+          </button>
+          <button type="button" class="primary" onclick="runMutationsLive()">
+            <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M8 2v2.5M8 11.5V14M2 8h2.5M11.5 8H14"/><circle cx="8" cy="8" r="2.2"/></svg>
+            <span>Run All 18 Guardrail Checks Live</span>
+          </button>
+        </div>
       </div>
+      <div id="trust-audit-status" class="mono" style="font-size:12px; color:var(--ink-muted); margin-bottom:8px;"></div>
       <div id="mutation-run-status" class="mono" style="font-size:12px; color:var(--sage); margin-bottom:10px;">
-        Verifies that circuit grading and layout checks automatically catch broken logic gates, wrong resistor formulas, and overlapping labels. Click any row&rsquo;s "Visual Proof" button to inspect or re-run live above.
+        Verifies that circuit solvers, spec-blind pixel-gate checks, and question-leak guards automatically catch broken logic gates, welded fuses, smudged dots, and overlapping labels. Click any row&rsquo;s "Visual Proof" button to inspect or re-run live above.
       </div>
       <div id="mutation-table"></div>
     </div>
@@ -579,9 +599,9 @@ SW2 -> U2</textarea>
       <svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="var(--copper)" stroke-width="1.65" stroke-linecap="round"><path d="M5 5L2 8l3 3M11 5l3 3-3 3M9 3.5l-2 9"/></svg>
       <span>Developed by <strong>Tejas Jaware</strong></span>
     </span>
-    <a class="footer-repo-link" href="https://github.com/tejuas98/challng" target="_blank" rel="noopener noreferrer" title="Open SchemForge GitHub Repository">
+    <a class="footer-repo-link" href="https://github.com/tejuas98/SchemForge" target="_blank" rel="noopener noreferrer" title="Open SchemForge GitHub Repository">
       <svg aria-hidden="true" viewBox="0 0 16 16" width="14" height="14" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
-      <span>github.com/tejuas98/challng</span>
+      <span>github.com/tejuas98/SchemForge</span>
       <svg aria-hidden="true" viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 10.5L11 5M6.5 5H11v4.5"/></svg>
     </a>
   </div>

@@ -11,83 +11,143 @@
     "bridge_vs_junction": {
       "total": 2,
       "correct": 0,
-      "accuracy": 0.0
+      "accuracy": 0.0,
+      "wilson_ci_95": {
+        "low": 0.0,
+        "high": 0.6576
+      }
     },
     "component_audit": {
       "total": 2,
       "correct": 1,
-      "accuracy": 0.5
+      "accuracy": 0.5,
+      "wilson_ci_95": {
+        "low": 0.0945,
+        "high": 0.9055
+      }
     },
     "counterfactual_pair": {
       "total": 2,
       "correct": 1,
-      "accuracy": 0.5
+      "accuracy": 0.5,
+      "wilson_ci_95": {
+        "low": 0.0945,
+        "high": 0.9055
+      }
     },
     "equivalent_resistance": {
       "total": 2,
       "correct": 0,
-      "accuracy": 0.0
+      "accuracy": 0.0,
+      "wilson_ci_95": {
+        "low": 0.0,
+        "high": 0.6576
+      }
     },
     "fault_diagnosis": {
       "total": 2,
       "correct": 0,
-      "accuracy": 0.0
+      "accuracy": 0.0,
+      "wilson_ci_95": {
+        "low": 0.0,
+        "high": 0.6576
+      }
     },
     "state_propagation": {
       "total": 2,
       "correct": 1,
-      "accuracy": 0.5
+      "accuracy": 0.5,
+      "wilson_ci_95": {
+        "low": 0.0945,
+        "high": 0.9055
+      }
     },
     "whole_system": {
       "total": 2,
       "correct": 0,
-      "accuracy": 0.0
+      "accuracy": 0.0,
+      "wilson_ci_95": {
+        "low": 0.0,
+        "high": 0.6576
+      }
     }
   },
   "by_difficulty": {
     "hard": {
       "total": 7,
       "correct": 1,
-      "accuracy": 0.1429
+      "accuracy": 0.1429,
+      "wilson_ci_95": {
+        "low": 0.0257,
+        "high": 0.5131
+      }
     },
     "medium": {
       "total": 7,
       "correct": 2,
-      "accuracy": 0.2857
+      "accuracy": 0.2857,
+      "wilson_ci_95": {
+        "low": 0.0822,
+        "high": 0.6411
+      }
     }
   },
   "by_degradation": {
     "clean": {
       "total": 6,
       "correct": 2,
-      "accuracy": 0.3333
+      "accuracy": 0.3333,
+      "wilson_ci_95": {
+        "low": 0.0968,
+        "high": 0.7
+      }
     },
     "low_contrast_fax": {
       "total": 4,
       "correct": 0,
-      "accuracy": 0.0
+      "accuracy": 0.0,
+      "wilson_ci_95": {
+        "low": 0.0,
+        "high": 0.4899
+      }
     },
     "mobile_photo": {
       "total": 2,
       "correct": 0,
-      "accuracy": 0.0
+      "accuracy": 0.0,
+      "wilson_ci_95": {
+        "low": 0.0,
+        "high": 0.6576
+      }
     },
     "office_scan": {
       "total": 2,
       "correct": 1,
-      "accuracy": 0.5
+      "accuracy": 0.5,
+      "wilson_ci_95": {
+        "low": 0.0945,
+        "high": 0.9055
+      }
     }
   },
   "by_label_mode": {
     "annotated": {
       "total": 4,
       "correct": 0,
-      "accuracy": 0.0
+      "accuracy": 0.0,
+      "wilson_ci_95": {
+        "low": 0.0,
+        "high": 0.4899
+      }
     },
     "symbol_only": {
       "total": 10,
       "correct": 3,
-      "accuracy": 0.3
+      "accuracy": 0.3,
+      "wilson_ci_95": {
+        "low": 0.1078,
+        "high": 0.6032
+      }
     }
   },
   "records": [
@@ -104,7 +164,8 @@
       "correct": true,
       "latency_ms": 7193.85,
       "invariance_partner_id": null,
-      "error": null
+      "error": null,
+      "error_category": null
     },
     {
       "task_id": "task_0015_bridge_med",
@@ -119,7 +180,9 @@
       "correct": false,
       "latency_ms": 13219.49,
       "invariance_partner_id": null,
-      "error": null
+      "error": null,
+      "error_category": "shorted_bridge_as_junction",
+      "is_unscorable": false
     },
     {
       "task_id": "task_0016_equiva_med",
@@ -134,7 +197,9 @@
       "correct": false,
       "latency_ms": 27137.98,
       "invariance_partner_id": null,
-      "error": null
+      "error": null,
+      "error_category": "unscorable_format",
+      "is_unscorable": true
     },
     {
       "task_id": "task_0017_fault__med",
@@ -149,7 +214,9 @@
       "correct": false,
       "latency_ms": 7261.57,
       "invariance_partner_id": null,
-      "error": null
+      "error": null,
+      "error_category": "other_reasoning_error",
+      "is_unscorable": false
     },
     {
       "task_id": "task_0018_counte_med",
@@ -164,7 +231,9 @@
       "correct": false,
       "latency_ms": 16916.54,
       "invariance_partner_id": null,
-      "error": null
+      "error": null,
+      "error_category": "ignored_nand_nor_bubble",
+      "is_unscorable": false
     },
     {
       "task_id": "task_0019_compon_med",
@@ -179,7 +248,8 @@
       "correct": true,
       "latency_ms": 7204.6,
       "invariance_partner_id": null,
-      "error": null
+      "error": null,
+      "error_category": null
     },
     {
       "task_id": "task_0020_whole__med",
@@ -194,7 +264,9 @@
       "correct": false,
       "latency_ms": 16267.84,
       "invariance_partner_id": null,
-      "error": null
+      "error": null,
+      "error_category": "ignored_nand_nor_bubble",
+      "is_unscorable": false
     },
     {
       "task_id": "task_0021_state__har",
@@ -209,7 +281,9 @@
       "correct": false,
       "latency_ms": 7282.69,
       "invariance_partner_id": null,
-      "error": null
+      "error": null,
+      "error_category": "misread_closed_switch_as_open",
+      "is_unscorable": false
     },
     {
       "task_id": "task_0022_bridge_har",
@@ -224,7 +298,9 @@
       "correct": false,
       "latency_ms": 11327.01,
       "invariance_partner_id": null,
-      "error": null
+      "error": null,
+      "error_category": "misread_closed_switch_as_open",
+      "is_unscorable": false
     },
     {
       "task_id": "task_0023_equiva_har",
@@ -239,7 +315,9 @@
       "correct": false,
       "latency_ms": 16127.98,
       "invariance_partner_id": null,
-      "error": null
+      "error": null,
+      "error_category": "other_reasoning_error",
+      "is_unscorable": false
     },
     {
       "task_id": "task_0024_fault__har",
@@ -254,7 +332,9 @@
       "correct": false,
       "latency_ms": 7437.39,
       "invariance_partner_id": null,
-      "error": null
+      "error": null,
+      "error_category": "other_reasoning_error",
+      "is_unscorable": false
     },
     {
       "task_id": "task_0025_counte_har",
@@ -269,7 +349,8 @@
       "correct": true,
       "latency_ms": 13234.5,
       "invariance_partner_id": null,
-      "error": null
+      "error": null,
+      "error_category": null
     },
     {
       "task_id": "task_0026_compon_har",
@@ -284,7 +365,9 @@
       "correct": false,
       "latency_ms": 7590.11,
       "invariance_partner_id": null,
-      "error": null
+      "error": null,
+      "error_category": "other_reasoning_error",
+      "is_unscorable": false
     },
     {
       "task_id": "task_0027_whole__har",
@@ -299,7 +382,195 @@
       "correct": false,
       "latency_ms": 7476.48,
       "invariance_partner_id": null,
-      "error": null
+      "error": null,
+      "error_category": "ignored_nand_nor_bubble",
+      "is_unscorable": false
     }
-  ]
+  ],
+  "sample_failures": [
+    {
+      "task_id": "task_0015_bridge_med",
+      "family": "bridge_vs_junction",
+      "difficulty": "medium",
+      "theme": "ieee_classic",
+      "degradation": "low_contrast_fax",
+      "label_mode": "symbol_only",
+      "ground_truth": "L2, L3",
+      "raw_response": "To determine which indicator lamps (L1, L2, L3) receive 5V power, we need to carefully trace the solid solder junction dots versus curved bridge jump isolations across the entire bus grid.\n\n- **BUS1** and **BUS2** are both connected to ground (OV).\n- **BUS3** is connected to a 5V supply.\n- The switches (SW1, SW2, SW3) control the lamps L1, L2, and L3 respectively. Each switch has an associated lamp.\n\nLet's trace the connections:\n- **L1** is controlled by **SW1**, which is connected to **BUS1** via a solid solder junction.\n- **L2** is controlled by **SW2**, which is connected to **BUS2** via a solid solder junction.\n- **L3** is controlled by **SW3**, which is connected to **BUS3** via a solid solder junction.\n\nSince all switches are in series with their respective lamps and there are no isolated bridge jumps, each lamp receives 5V power directly from the corresponding bus. Therefore:\n\nANSWER: L1, L2, L3",
+      "normalized_prediction": "L1, L2, L3",
+      "correct": false,
+      "latency_ms": 13219.49,
+      "invariance_partner_id": null,
+      "error": null,
+      "error_category": "shorted_bridge_as_junction",
+      "is_unscorable": false
+    },
+    {
+      "task_id": "task_0016_equiva_med",
+      "family": "equivalent_resistance",
+      "difficulty": "medium",
+      "theme": "kicad_blueprint",
+      "degradation": "low_contrast_fax",
+      "label_mode": "symbol_only",
+      "ground_truth": "120 mA",
+      "raw_response": "To calculate the total current drawn from VCC to 0V, we need to analyze the circuit step by step.\n\n### Circuit Analysis:\n- **VCC**: 12V supply.\n- **R1**: 10\u03a9 resistor in series with SW1 (closed).\n- **SW1**: Switch controlling R2 and R3.\n- **R2**: 100\u03a9 resistor in parallel with SW1.\n- **R3**: 100\u03a9 resistor in parallel with SW1.\n- **R4**: 80\u03a9 resistor in series with the parallel combination of R2 and R3.\n- **R5**: 80\u03a9 resistor in series with the parallel combination of R2 and R3.\n\n### Step-by-Step Calculation:\n\n#### Case 1: SW1 is Closed\nWhen SW1 is closed, resistors R2 and R3 are in parallel. The equivalent resistance \\( R_{eq} \\) for this parallel combination can be calculated as follows:\n\\[ R_{eq} = \\frac{R2 \\times R3}{R2 + R3} = \\frac{100\\Omega \\times 100\\Omega}{100\\Omega + 100\\Omega} = 50\\Omega \\]\n\nNow, the circuit simplifies to:\n- **VCC**: 12V supply.\n- **R4**: 80\u03a9 resistor in series with R_{eq}.\n- **R5**: 80\u03a9 resistor in series with R_{eq}.\n\nThe total resistance \\( R_{total} \\) is:\n\\[ R_{total} = R4 + R5 + R_{eq} = 80\\Omega + 80\\Omega + 50\\Omega = 210\\Omega \\]\n\nUsing Ohm's Law, the current drawn from VCC to 0V is:\n\\[ I = \\frac{V}{R_{total}} = \\frac{12V}{210\\Omega} \\approx 0.057A \\]\nConverting to milliamps (mA):\n\\[ I \\approx 57 mA \\]\n\n#### Case 2: SW1 is Open\nWhen SW1 is open, resistors R2 and R3 are disconnected from the circuit.\n\nThe circuit simplifies to:\n- **VCC**: 12V supply.\n- **R4**: 80\u03a9 resistor in series with R5 (both connected).\n  \nThe total resistance \\( R_{total} \\) is:\n\\[ R_{total} = R4 + R5 = 80\\Omega + 80\\Omega = 160\\Omega \\]\n\nUsing Ohm's Law, the current drawn from VCC to 0V is:\n\\[ I = \\frac{V}{R_{total}} = \\frac{12V}{160\\Omega} = 0.075A \\]\nConverting to milliamps (mA):\n\\[ I \\approx 75 mA \\]\n\n### Conclusion\n- **When SW1 is Closed**: The total current drawn from VCC to 0V is approximately \\( 57 \\, \\text{mA} \\).\n- **When SW1 is Open**: The total current drawn from VCC to 0V is approximately \\( 75 \\, \\text{mA} \\).\n\nANSWER: When SW1 is Closed, the total current drawn from VCC to 0V is approximately \\( 57 \\, \\text{mA} \\). When SW1 is Open, the total current drawn from VCC to 0V is approximately \\( 75 \\, \\text{mA} \\).",
+      "normalized_prediction": "OPEN",
+      "correct": false,
+      "latency_ms": 27137.98,
+      "invariance_partner_id": null,
+      "error": null,
+      "error_category": "unscorable_format",
+      "is_unscorable": true
+    },
+    {
+      "task_id": "task_0017_fault__med",
+      "family": "fault_diagnosis",
+      "difficulty": "medium",
+      "theme": "high_contrast_mono",
+      "degradation": "clean",
+      "label_mode": "symbol_only",
+      "ground_truth": "D",
+      "raw_response": "B\n\nANSWER: B",
+      "normalized_prediction": "B",
+      "correct": false,
+      "latency_ms": 7261.57,
+      "invariance_partner_id": null,
+      "error": null,
+      "error_category": "other_reasoning_error",
+      "is_unscorable": false
+    },
+    {
+      "task_id": "task_0018_counte_med",
+      "family": "counterfactual_pair",
+      "difficulty": "medium",
+      "theme": "high_contrast_mono",
+      "degradation": "low_contrast_fax",
+      "label_mode": "annotated",
+      "ground_truth": "ON -> ON",
+      "raw_response": "Answer: OFF -> ON\n\nExplanation:\nIn Panel A (left), the circuit is configured such that when SW1 is closed and F1 is open, the AND gate U2 will be active. This would result in a low output at its output pin, which then goes to the OR gate U3 via the NOT gate U1. The OR gate U3 has an input from the NOT gate U1 and another input from SW2 (which is open), so it will have one high signal and one low signal. Since the OR gate requires both inputs to be high for a high output, this configuration results in a low output at its output pin.\n\nIn Panel B (right), when F1 is blown and closed, the circuit changes such that U2 remains active due to SW1 being closed. However, since F1 is now closed, it will provide a direct path from VCC to ground through F1, effectively shorting out the AND gate U2's input pin. This means that even though SW3 is still closed (and thus providing an input signal), the circuit configuration changes such that the output of U2 becomes high due to the direct path provided by F1.\n\nThe OR gate U3 now has a low signal from its NOT gate U1 and a high signal from the direct path through F1. Since both inputs are high, the OR gate will have one high input and one low input, resulting in an output of high (ON).\n\nTherefore, the state of LED L1 transitions from OFF to ON when moving from Panel A to Panel B.\n\nANSWER: OFF -> ON",
+      "normalized_prediction": "OFF -> ON",
+      "correct": false,
+      "latency_ms": 16916.54,
+      "invariance_partner_id": null,
+      "error": null,
+      "error_category": "ignored_nand_nor_bubble",
+      "is_unscorable": false
+    },
+    {
+      "task_id": "task_0020_whole__med",
+      "family": "whole_system",
+      "difficulty": "medium",
+      "theme": "kicad_blueprint",
+      "degradation": "mobile_photo",
+      "label_mode": "symbol_only",
+      "ground_truth": "L1=ON, L2=ON",
+      "raw_response": "To determine the combined steady-state outputs of both L1 and L2 in this circuit, we need to trace the flow of current through each component step by step.\n\nStarting from 12V VCC:\n- The fuse F1 protects the circuit. If it is intact (i.e., not blown), it allows current to pass.\n- Current flows through SW1 and then into U1 (the NOT gate).\n\nThe NOT gate inverts its input, so if SW1 is closed (ON), U1 will output a LOW signal.\n\nFrom U1's output:\n- The output of the NOT gate goes to U2 (another NOT gate).\n- If U1 outputs a LOW, U2 will invert this and output a HIGH signal.\n- This HIGH signal then goes through R1 and R2 in parallel. Since both resistors are 60 Ohms, they create an equal voltage divider.\n\nThe voltage at the point where it splits between these two resistors is:\n\\[ V_{\\text{split}} = \\frac{R1}{R1 + R2} \\times 12V = \\frac{60}{60+60} \\times 12V = 4V \\]\n\nThis voltage (4V) is the threshold for L2. If it is above this value, L2 will be ON.\n\nFrom U2's output:\n- The HIGH signal from U2 goes to L1.\n- Since L1 requires a minimum of 5V to turn on and we have 4V at its input, L1 remains OFF.\n\nSo the steady-state outputs are:\nL1 = OFF\nL2 = ON\n\nANSWER: L1=OFF, L2=ON",
+      "normalized_prediction": "L1=OFF, L2=ON",
+      "correct": false,
+      "latency_ms": 16267.84,
+      "invariance_partner_id": null,
+      "error": null,
+      "error_category": "ignored_nand_nor_bubble",
+      "is_unscorable": false
+    },
+    {
+      "task_id": "task_0021_state__har",
+      "family": "state_propagation",
+      "difficulty": "hard",
+      "theme": "aged_paper",
+      "degradation": "office_scan",
+      "label_mode": "annotated",
+      "ground_truth": "ON",
+      "raw_response": "OFF\n\nANSWER: OFF",
+      "normalized_prediction": "OFF",
+      "correct": false,
+      "latency_ms": 7282.69,
+      "invariance_partner_id": null,
+      "error": null,
+      "error_category": "misread_closed_switch_as_open",
+      "is_unscorable": false
+    },
+    {
+      "task_id": "task_0022_bridge_har",
+      "family": "bridge_vs_junction",
+      "difficulty": "hard",
+      "theme": "kicad_blueprint",
+      "degradation": "clean",
+      "label_mode": "symbol_only",
+      "ground_truth": "L1, L2",
+      "raw_response": "To determine which indicator lamps (L1, L2, L3) receive 5V power, we need to carefully trace the paths of the wires and identify where they connect. Here's a step-by-step breakdown:\n\n1. **Identify the 5V Power Source:**\n   - The 5V is connected from BUS3 at cell (B, C).\n\n2. **Trace the Path of the 5V Wire:**\n   - From BUS3 to SW2.\n   - From SW2 to L2.\n\nSo, based on this tracing:\n- **L2** receives 5V power directly from the 5V source through the switch and fuse.\n\nTherefore, the exact indicator lamp that receives 5V power is:\n\nANSWER: L2",
+      "normalized_prediction": "L2",
+      "correct": false,
+      "latency_ms": 11327.01,
+      "invariance_partner_id": null,
+      "error": null,
+      "error_category": "misread_closed_switch_as_open",
+      "is_unscorable": false
+    },
+    {
+      "task_id": "task_0023_equiva_har",
+      "family": "equivalent_resistance",
+      "difficulty": "hard",
+      "theme": "aged_paper",
+      "degradation": "clean",
+      "label_mode": "symbol_only",
+      "ground_truth": "55.81 mA",
+      "raw_response": "To solve this problem, we need to determine which switches are closed and then calculate the total current drawn from VCC to 0V using Ohm's Law.\n\n1. **Identify Closed Switches**: \n   - SW1 is open (not shown as closed).\n   - SW2 is open.\n   - SW3 is closed.\n\n2. **Calculate Current for Each Path**:\n   - **Path through R1 and R2:**\n     \\[\n     I_1 = \\frac{V_{CC} - V_{GND}}{R1 + R2} = \\frac{12V - 0V}{200\\Omega + 200\\Omega} = \\frac{12V}{400\\Omega} = 0.03A = 30mA\n     \\]\n   - **Path through SW3, R5, and R6:**\n     \\[\n     I_2 = \\frac{V_{CC} - V_{GND}}{R5 + R6} = \\frac{12V - 0V}{120\\Omega + 15\\Omega} = \\frac{12V}{135\\Omega} \\approx 0.89A \\approx 89mA\n     \\]\n\n3. **Total Current**:\n   Since the paths are in parallel, we add the currents from each path.\n   \\[\n   I_{total} = I_1 + I_2 = 30mA + 89mA = 119mA\n   \\]\n\nANSWER: \\(119 mA\\)",
+      "normalized_prediction": "119 mA",
+      "correct": false,
+      "latency_ms": 16127.98,
+      "invariance_partner_id": null,
+      "error": null,
+      "error_category": "other_reasoning_error",
+      "is_unscorable": false
+    },
+    {
+      "task_id": "task_0024_fault__har",
+      "family": "fault_diagnosis",
+      "difficulty": "hard",
+      "theme": "ieee_classic",
+      "degradation": "mobile_photo",
+      "label_mode": "annotated",
+      "ground_truth": "C",
+      "raw_response": "D\n\nANSWER: D",
+      "normalized_prediction": "D",
+      "correct": false,
+      "latency_ms": 7437.39,
+      "invariance_partner_id": null,
+      "error": null,
+      "error_category": "other_reasoning_error",
+      "is_unscorable": false
+    },
+    {
+      "task_id": "task_0026_compon_har",
+      "family": "component_audit",
+      "difficulty": "hard",
+      "theme": "aged_paper",
+      "degradation": "low_contrast_fax",
+      "label_mode": "symbol_only",
+      "ground_truth": "1",
+      "raw_response": "3\n\nANSWER: 3",
+      "normalized_prediction": "3",
+      "correct": false,
+      "latency_ms": 7590.11,
+      "invariance_partner_id": null,
+      "error": null,
+      "error_category": "other_reasoning_error",
+      "is_unscorable": false
+    }
+  ],
+  "attribution_summary": {
+    "other_reasoning_error": 4,
+    "ignored_nand_nor_bubble": 3,
+    "misread_closed_switch_as_open": 2,
+    "shorted_bridge_as_junction": 1,
+    "unscorable_format": 1
+  },
+  "correct_count": 3,
+  "unscorable_count": 1,
+  "unscorable_rate": 0.0714,
+  "wilson_ci_95": {
+    "low": 0.0757,
+    "high": 0.4759
+  }
 }

@@ -1,0 +1,160 @@
+{
+  "total_tasks": 147,
+  "passed_tasks": 147,
+  "rejected_count": 0,
+  "acceptance_rate": 1.0,
+  "pass_rate": 1.0,
+  "pixel_gate_checked": 147,
+  "pixel_gate_passed": 147,
+  "pixel_gate_pass_rate": 1.0,
+  "question_leak_count": 0,
+  "failed_ids": [],
+  "family_distribution": {
+    "state_propagation": 21,
+    "bridge_vs_junction": 21,
+    "equivalent_resistance": 21,
+    "fault_diagnosis": 21,
+    "counterfactual_pair": 21,
+    "component_audit": 21,
+    "whole_system": 21
+  },
+  "answer_distribution_by_family": {
+    "state_propagation": {
+      "ON": 9,
+      "CANNOT_DETERMINE": 5,
+      "OFF": 7
+    },
+    "bridge_vs_junction": {
+      "NO": 5,
+      "NONE": 8,
+      "CANNOT_DETERMINE": 5,
+      "L1": 1,
+      "L2, L4": 1,
+      "L3": 1
+    },
+    "equivalent_resistance": {
+      "CANNOT_DETERMINE": 8,
+      "170 Ohm": 2,
+      "60.76 mA": 1,
+      "297.5 Ohm": 1,
+      "50 Ohm": 1,
+      "150 Ohm": 1,
+      "334 Ohm": 1,
+      "100 Ohm": 1,
+      "60 mA": 1,
+      "120 Ohm": 1,
+      "300 mA": 1,
+      "270 Ohm": 1,
+      "191.15 Ohm": 1
+    },
+    "fault_diagnosis": {
+      "CANNOT_DETERMINE": 8,
+      "D": 3,
+      "B": 3,
+      "A": 5,
+      "C": 2
+    },
+    "counterfactual_pair": {
+      "ON -> OFF": 2,
+      "OFF -> OFF": 2,
+      "NO": 6,
+      "CANNOT_DETERMINE": 6,
+      "OFF -> ON": 3,
+      "ON -> ON": 2
+    },
+    "component_audit": {
+      "1": 4,
+      "2": 6,
+      "5": 2,
+      "CANNOT_DETERMINE": 5,
+      "3": 2,
+      "0": 1,
+      "8": 1
+    },
+    "whole_system": {
+      "ON": 4,
+      "400 mA": 4,
+      "L1=OFF, L2=ON": 2,
+      "OFF": 1,
+      "CANNOT_DETERMINE": 5,
+      "200 mA": 1,
+      "0 mA": 1,
+      "L1=OFF, L2=OFF": 2,
+      "L1=ON, L2=ON": 1
+    }
+  },
+  "answer_balance_by_family": {
+    "bridge_vs_junction": {
+      "total": 21,
+      "unique_answers": 6,
+      "majority_ceiling": 0.381,
+      "chi2": 12.429,
+      "chi2_df": 5,
+      "normalized_entropy": 0.8293
+    },
+    "component_audit": {
+      "total": 21,
+      "unique_answers": 7,
+      "majority_ceiling": 0.2857,
+      "chi2": 8.0,
+      "chi2_df": 6,
+      "normalized_entropy": 0.901
+    },
+    "counterfactual_pair": {
+      "total": 21,
+      "unique_answers": 6,
+      "majority_ceiling": 0.2857,
+      "chi2": 5.571,
+      "chi2_df": 5,
+      "normalized_entropy": 0.9296
+    },
+    "equivalent_resistance": {
+      "total": 21,
+      "unique_answers": 13,
+      "majority_ceiling": 0.381,
+      "chi2": 27.905,
+      "chi2_df": 12,
+      "normalized_entropy": 0.8524
+    },
+    "fault_diagnosis": {
+      "total": 21,
+      "unique_answers": 5,
+      "majority_ceiling": 0.381,
+      "chi2": 5.429,
+      "chi2_df": 4,
+      "normalized_entropy": 0.9253
+    },
+    "state_propagation": {
+      "total": 21,
+      "unique_answers": 3,
+      "majority_ceiling": 0.4286,
+      "chi2": 1.143,
+      "chi2_df": 2,
+      "normalized_entropy": 0.9749
+    },
+    "whole_system": {
+      "total": 21,
+      "unique_answers": 9,
+      "majority_ceiling": 0.2381,
+      "chi2": 8.571,
+      "chi2_df": 8,
+      "normalized_entropy": 0.9108
+    }
+  },
+  "blind_majority_ceiling_by_family": {
+    "state_propagation": 0.4286,
+    "bridge_vs_junction": 0.381,
+    "equivalent_resistance": 0.381,
+    "fault_diagnosis": 0.381,
+    "counterfactual_pair": 0.2857,
+    "component_audit": 0.2857,
+    "whole_system": 0.2381
+  },
+  "mean_contrast_ratio": 9.63,
+  "mean_768_contrast_ratio": 10.72,
+  "mean_ocr_token_recall": 0.0,
+  "invariance_pairs_checked": 14,
+  "invariance_pairs_consistent": 14,
+  "counterfactual_pairs_checked": 0,
+  "counterfactual_pairs_valid": 0
+}

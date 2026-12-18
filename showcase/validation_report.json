@@ -1,7 +1,13 @@
 {
   "total_tasks": 35,
   "passed_tasks": 35,
+  "rejected_count": 0,
+  "acceptance_rate": 1.0,
   "pass_rate": 1.0,
+  "pixel_gate_checked": 35,
+  "pixel_gate_passed": 35,
+  "pixel_gate_pass_rate": 1.0,
+  "question_leak_count": 0,
   "failed_ids": [],
   "family_distribution": {
     "state_propagation": 5,
@@ -48,6 +54,64 @@
       "ON": 1
     }
   },
+  "answer_balance_by_family": {
+    "bridge_vs_junction": {
+      "total": 5,
+      "unique_answers": 3,
+      "majority_ceiling": 0.6,
+      "chi2": 1.6,
+      "chi2_df": 2,
+      "normalized_entropy": 0.865
+    },
+    "component_audit": {
+      "total": 5,
+      "unique_answers": 2,
+      "majority_ceiling": 0.6,
+      "chi2": 0.2,
+      "chi2_df": 1,
+      "normalized_entropy": 0.971
+    },
+    "counterfactual_pair": {
+      "total": 5,
+      "unique_answers": 3,
+      "majority_ceiling": 0.6,
+      "chi2": 1.6,
+      "chi2_df": 2,
+      "normalized_entropy": 0.865
+    },
+    "equivalent_resistance": {
+      "total": 5,
+      "unique_answers": 4,
+      "majority_ceiling": 0.4,
+      "chi2": 0.6,
+      "chi2_df": 3,
+      "normalized_entropy": 0.961
+    },
+    "fault_diagnosis": {
+      "total": 5,
+      "unique_answers": 3,
+      "majority_ceiling": 0.4,
+      "chi2": 0.4,
+      "chi2_df": 2,
+      "normalized_entropy": 0.9602
+    },
+    "state_propagation": {
+      "total": 5,
+      "unique_answers": 2,
+      "majority_ceiling": 0.8,
+      "chi2": 1.8,
+      "chi2_df": 1,
+      "normalized_entropy": 0.7219
+    },
+    "whole_system": {
+      "total": 5,
+      "unique_answers": 3,
+      "majority_ceiling": 0.6,
+      "chi2": 1.6,
+      "chi2_df": 2,
+      "normalized_entropy": 0.865
+    }
+  },
   "blind_majority_ceiling_by_family": {
     "state_propagation": 0.8,
     "bridge_vs_junction": 0.6,
@@ -58,7 +122,8 @@
     "whole_system": 0.6
   },
   "mean_contrast_ratio": 7.14,
-  "mean_ocr_token_recall": 0.613,
+  "mean_768_contrast_ratio": 7.98,
+  "mean_ocr_token_recall": 0.0,
   "invariance_pairs_checked": 14,
   "invariance_pairs_consistent": 14,
   "counterfactual_pairs_checked": 0,

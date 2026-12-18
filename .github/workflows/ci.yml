@@ -30,10 +30,15 @@ jobs:
       - name: Run full pytest suite
         run: PYTHONPATH=src pytest -v
 
-      - name: Enforce 100% mutation kill gate
+      - name: Enforce documentation & artifact sync check
+        run: python scripts/sync_docs.py --check
+
+      - name: Enforce 100% mutation kill gate & Grader Trust Audit
         run: |
           PYTHONPATH=src python -m schemforge.cli mutate-test --out /tmp/mut.json
-          python -c "import json; d=json.load(open('/tmp/mut.json')); assert d['mutation_score'] == 1.0, d"
+          python -c "import json; d=json.load(open('/tmp/mut.json')); assert d['mutation_score'] == 1.0 and d['clean_control_false_rejection_rate'] == 0.0, d"
+          PYTHONPATH=src python -m schemforge.cli trust-audit --out /tmp/trust.json
+          python -c "import json; d=json.load(open('/tmp/trust.json')); assert d['pass_rate'] == 1.0 and d['false_passes'] == 0, d"
 
       - name: Smoke test scalable generation, validation & HF/OpenAI export
         run: |

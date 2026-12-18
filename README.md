@@ -3,9 +3,29 @@
 Seeded visual circuit generator, exact mathematical solver, and Vision AI benchmark studio.
 
 [![Live Studio](https://img.shields.io/badge/Live_Studio-Render_Online-238636?style=flat-square&labelColor=1f242c&logo=render&logoColor=46e3b7)](https://schemforge-visual-task-factory.onrender.com)
-[![CI](https://github.com/tejuas98/challng/actions/workflows/ci.yml/badge.svg)](https://github.com/tejuas98/challng/actions/workflows/ci.yml)
+[![CI](https://github.com/tejuas98/SchemForge/actions/workflows/ci.yml/badge.svg)](https://github.com/tejuas98/SchemForge/actions/workflows/ci.yml)
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-316dca?style=flat-square&labelColor=1f242c&logo=python&logoColor=white)](https://www.python.org/)
 [![Docker](https://img.shields.io/badge/Docker-Ready-1f6feb?style=flat-square&labelColor=1f242c&logo=docker&logoColor=white)](Dockerfile)
+
+## Verified Benchmark Snapshot
+
+<!-- SYNC:BENCHMARK_SNAPSHOT_START -->
+| Benchmark / Verification Artifact | Exact Committed Result | Scope |
+| :--- | :---: | :--- |
+| Showcase Quality & Pixel-Gate Validation | **35/35 (100.0%)** | `showcase/validation_report.json` |
+| Planted Bug Mutation Kill Suite | **18/18 (100.0%)** | `showcase/mutation_report.json` |
+| Adversarial Grader Trust Audit | **56/56 (100.0%)** | `showcase/trust_audit_report.json` |
+| Oracle Formal Solver | **100.00%** (35/35) | `errs=0` |
+| Tesseract OCR Heuristic | **20.00%** (7/35) | `errs=0` |
+| Blind Random Baseline | **31.43%** (11/35) | `errs=0` |
+| Gemini 3.5 Flash-Lite (cached 14 med/hard) | **85.71%** (12/14) | `errs=0` |
+| Gemini 3.1 Flash-Lite (cached 14 easy) | **85.71%** (12/14) | `errs=0` |
+| OpenRouter Nemotron-3.5-Super-VL (cached 14 easy) | **57.14%** (8/14) | `errs=0` |
+| Local Ollama Qwen2.5-VL-3B (showcase 35) | **17.14%** (6/35) | `errs=0` |
+| Frontier Study: `blind_random` | **23.81%** (35/147) | `eval_frontier_blind_random.json` |
+| Frontier Study: `ocr_tesseract_heuristic` | **21.77%** (32/147) | `eval_frontier_ocr_heuristic.json` |
+| Frontier Study: `oracle_solver` | **100.00%** (147/147) | `eval_frontier_oracle_solver.json` |
+<!-- SYNC:BENCHMARK_SNAPSHOT_END -->
 
 ## Live Walkthrough
 
@@ -61,9 +81,9 @@ flowchart LR
     B --> C["Exact Circuit Solvers"]
     C --> D["Verified Answer & Proof"]
     B --> E["IEEE Schematic Renderer"]
-    E --> F["Optical Scan Effects"]
-    F --> G["5 Automated QA Gates"]
-    D --> H["Audited Question Set"]
+    E --> F["Optical & Occlusion Profiles"]
+    F --> G["6-Gate + Pixel-Gate QA"]
+    D --> H["Audited Task & RLVR/Harbor Pack"]
     G --> H
 ```
 
@@ -72,12 +92,13 @@ flowchart LR
 | Module | Responsibility |
 | :--- | :--- |
 | [`solver.py`](src/schemforge/solver.py) | Boolean DAG evaluation (including hypothetical switch flips), BFS wire reachability, exact `fractions.Fraction` impedance & Ohm's-law (`mA`), unique single-fault isolation |
-| [`generator.py`](src/schemforge/generator.py) | Seeded circuit generation across 7 topics (`state_propagation`, `bridge_vs_junction`, `equivalent_resistance`, `fault_diagnosis`, `counterfactual_pair`, `component_audit`, `whole_system`) |
+| [`generator.py`](src/schemforge/generator.py) | Seeded circuit generation across 7 topics (`state_propagation`, `bridge_vs_junction`, `equivalent_resistance`, `fault_diagnosis`, `counterfactual_pair`, `component_audit`, `whole_system`), `FRONTIER` stress topologies & decisive occlusion targets |
 | [`ingest.py`](src/schemforge/ingest.py) & [`netlist.py`](src/schemforge/netlist.py) | Compiles arbitrary circuit JSON schemas or arrow DSL (`VCC1(12V) -> SW1(CLOSED) -> U1(AND) -> L1`) into batch variations |
-| [`renderer.py`](src/schemforge/renderer.py) & [`degradation.py`](src/schemforge/degradation.py) | Renders IEEE/IEC schematic symbols across 4 paper styles plus clean, scanned, phone-photo, and faded-print optical profiles |
-| [`validator.py`](src/schemforge/validator.py) & [`mutation.py`](src/schemforge/mutation.py) | Bounding-box overlap checks, WCAG contrast audit, OCR readout check, and 12 planted-error guardrail tests |
-| [`exporters.py`](src/schemforge/exporters.py) & [`evaluator.py`](src/schemforge/evaluator.py) | Exports `.zip` quiz packs, Hugging Face ImageFolder, OpenAI Evals JSONL, and runs live model vs. baseline tests |
-| [`server.py`](src/schemforge/server.py) &amp; [`static/`](static/) | Async FastAPI service, `lazy_render` batch queue, host-protected API config, and Liquid Glass studio frontend |
+| [`renderer.py`](src/schemforge/renderer.py) & [`degradation.py`](src/schemforge/degradation.py) | Renders IEEE/IEC schematic symbols across 4 CAD styles plus clean, scanned, phone-photo, faded-print, cropped-occlusion & specular-glare (`CANNOT_DETERMINE`) profiles |
+| [`pixel_gate.py`](src/schemforge/pixel_gate.py), [`validator.py`](src/schemforge/validator.py) & [`mutation.py`](src/schemforge/mutation.py) | Strictly spec-blind pixel verification (switch air-gaps, fuse breaks, gate bubbles, crossing arcs vs solder dots, 768px legibility), bounding-box/contrast/OCR checks, `rejected.jsonl` logging, and 18 AST + pixel-level mutant tests |
+| [`attribution.py`](src/schemforge/attribution.py) & [`evaluator.py`](src/schemforge/evaluator.py) | Counterfactual solver error attribution (`ignored_nand_nor_bubble`, `shorted_bridge_as_junction`, `hallucinated_when_occluded`), strict normalizer + 56-case Grader Trust Audit, Wilson CIs, and `pass@1`/`pass^k` evals |
+| [`exporters.py`](src/schemforge/exporters.py) & [`analytics.py`](src/schemforge/analytics.py) | Exports Harbor `0.25` bundles (`nop=0.0`/`oracle=1.0`), grounded `<box>` SFT/DPO/RLVR reward suites, Hugging Face ImageFolder, OpenAI Evals JSONL, `.zip` quiz packs, and 5 diagnostic charts |
+| [`server.py`](src/schemforge/server.py) &amp; [`static/`](static/) | Async FastAPI service, zero-key offline benchmark replay, Pixel-Gate ROI inspector overlay, Judge's Challenge UI, host-protected config, and Liquid Glass studio frontend |
 
 ---
 
@@ -89,8 +110,8 @@ Open **[https://schemforge-visual-task-factory.onrender.com](https://schemforge-
 ### Option B — Local Python Setup
 
 ```bash
-git clone https://github.com/tejuas98/challng.git
-cd challng
+git clone https://github.com/tejuas98/SchemForge.git
+cd SchemForge
 
 python3 -m venv .venv
 source .venv/bin/activate
@@ -125,18 +146,18 @@ PYTHONPATH=src .venv/bin/pytest -v
 
 ### CLI Commands (`python -m schemforge.cli`)
 - `serve` — Launch FastAPI Web Studio (`--host`, `--port`)
-- `generate` — Create seeded schematic sets (`--count`, `--seed`, `--workers`, `--lazy-render`, `--out`)
+- `generate` — Create seeded schematic sets (`--count`, `--seed`, `--workers`, `--lazy-render`, `--include-frontier`, `--include-occluded`, `--out`)
 - `from-netlist` — Compile custom JSON/DSL circuits into 1–25,000 unique variations (`--input`, `--count`, `--out`)
-- `validate` / `mutate-test` — Run label-overlap, contrast, invariance, and 12 guardrail checks
-- `export` — Export datasets as `huggingface`, `openai-evals`, or `zip`
-- `evaluate` / `charts` — Run model/baseline checks and plot accuracy charts
+- `validate` / `mutate-test` / `trust-audit` — Run label-overlap, contrast, spec-blind pixel-gate, `18`-mutant kill suite, and `56`-case grader trust audit
+- `export` — Export datasets as `harbor`, `posttrain-rlvr`, `huggingface`, `openai-evals`, or `zip`
+- `evaluate` / `charts` — Run model/baseline checks (`--repeats` for `pass@1`/`pass^k`) with counterfactual error attribution and plot 5 diagnostic charts
 
 ### Core FastAPI Routes
-- `GET /`, `/healthz`, `/readyz`, `/api/overview`
+- `GET /`, `/healthz`, `/readyz`, `/api/overview`, `/api/replay-study`
 - `GET / POST / DELETE /api/batches`, `GET /api/batches/{batch_id}/download`
-- `GET /api/tasks`, `/api/tasks/{task_id}/image`, `/api/tasks/{task_id}/spec`
+- `GET /api/tasks`, `/api/tasks/{task_id}/image`, `/api/tasks/{task_id}/spec`, `/api/tasks/{task_id}/pixel-gate`, `POST /api/check-answer`
 - `POST /api/generate-live`, `/api/from-netlist`, `/api/from-netlist/dsl`, `/api/from-netlist/batch`
-- `GET / POST / DELETE /api/providers/status`, `/api/providers/key`, `POST /api/evaluate-jobs`, `/api/mutate-test`
+- `GET / POST / DELETE /api/providers/status`, `/api/providers/key`, `POST /api/evaluate-jobs`, `/api/mutate-test`, `/api/trust-audit`
 
 ---
 
@@ -144,9 +165,9 @@ PYTHONPATH=src .venv/bin/pytest -v
 
 | Path | Purpose |
 | :--- | :--- |
-| [`src/schemforge/`](src/schemforge/) | Core solvers, circuit generators, renderer, QA validators, CLI, and FastAPI server |
+| [`src/schemforge/`](src/schemforge/) | Core solvers, circuit generators, pixel-gate, attribution, exporters, CLI, and FastAPI server |
 | [`static/`](static/) | Web Studio frontend (`index.html`, `styles.css`, `app.js`) |
-| [`tests/test_schemforge.py`](tests/test_schemforge.py) | End-to-end unit, rendering, scale, DSL, and FastAPI test suite (`11` test cases) |
+| [`tests/test_schemforge.py`](tests/test_schemforge.py) | End-to-end unit, pixel-gate, trust-audit, Harbor/RLVR, and FastAPI test suite (`15` test cases) |
 | [`assets/`](assets/) | Recorded live interactive GIF walkthrough and studio screenshots |
 | [`docs/TECHNICAL_REPORT.md`](docs/TECHNICAL_REPORT.md) | Formal solver specifications, verification benchmarks, and failure taxonomy |
 | [`examples/`](examples/) | Sample JSON circuit netlists for custom variation synthesis |
@@ -159,6 +180,6 @@ PYTHONPATH=src .venv/bin/pytest -v
 
 ## Author & Technical Docs
 
-- **Developed by:** **Tejas Jaware** · [GitHub Repository](https://github.com/tejuas98/challng)
+- **Developed by:** **Tejas Jaware** · [GitHub Repository](https://github.com/tejuas98/SchemForge)
 - **Live App:** [https://schemforge-visual-task-factory.onrender.com](https://schemforge-visual-task-factory.onrender.com)
 - **Deep Dive:** [`docs/TECHNICAL_REPORT.md`](docs/TECHNICAL_REPORT.md)

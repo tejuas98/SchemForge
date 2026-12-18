@@ -193,13 +193,21 @@ def _generate_arbitrary_dag_core(
     seed: int,
 ) -> tuple[SchematicSpec, str, list[str]]:
     """Synthesize a genuinely unscripted multi-layer random combinational DAG circuit."""
-    n_inputs = 3 if difficulty == DifficultyTier.EASY else (4 if difficulty == DifficultyTier.MEDIUM else 5)
-    n_hidden_layers = 2 if difficulty == DifficultyTier.EASY else 3
-    y_min, y_max = 125.0, 565.0
-    x_cols = [
-        round(100.0 + i * (980.0 / (n_hidden_layers + 2)), 1)
-        for i in range(n_hidden_layers + 3)
-    ]
+    if difficulty == DifficultyTier.FRONTIER:
+        n_inputs = 6
+        n_hidden_layers = 4
+        y_min, y_max = 112.0, 578.0
+        x_cols = [90.0, 220.0, 430.0, 620.0, 810.0, 995.0]
+        f_x = 322.0
+    else:
+        n_inputs = 3 if difficulty == DifficultyTier.EASY else (4 if difficulty == DifficultyTier.MEDIUM else 5)
+        n_hidden_layers = 2 if difficulty == DifficultyTier.EASY else 3
+        y_min, y_max = 125.0, 565.0
+        x_cols = [
+            round(100.0 + i * (980.0 / (n_hidden_layers + 2)), 1)
+            for i in range(n_hidden_layers + 3)
+        ]
+        f_x = round(x_cols[1] + 0.45 * (x_cols[2] - x_cols[1]), 1)
 
     comps: list[Component] = []
     conns: list[tuple[str, str, str, str]] = []
@@ -230,12 +238,13 @@ def _generate_arbitrary_dag_core(
             bus_dots.append(Point(x=bus_x, y=sy))
         bus_segs.append(WireSegment(net_id="NET_VCC", p1=Point(x=bus_x, y=sy), p2=sw.ports["in"]))
 
-        if i == 0 and rng.random() < 0.65:
-            f1 = _make_fuse("F1", round((x_cols[1] + x_cols[2]) * 0.45, 1), sy, intact=rng.choices([True, False], weights=[0.8, 0.2])[0])
-            comps.append(f1)
-            conns.append((sw_id, "out", "F1", "in"))
-            nets.append(WireNet(net_id=f"N_{sw_id}_F1", points=[sw.ports["out"], f1.ports["in"]]))
-            input_nodes.append(f1)
+        if (i == 0 and rng.random() < 0.65) or (difficulty == DifficultyTier.FRONTIER and i in (0, 3)):
+            fid = "F1" if i == 0 else "F2"
+            fu = _make_fuse(fid, f_x, sy, intact=rng.choices([True, False], weights=[0.8, 0.2])[0])
+            comps.append(fu)
+            conns.append((sw_id, "out", fid, "in"))
+            nets.append(WireNet(net_id=f"N_{sw_id}_{fid}", points=[sw.ports["out"], fu.ports["in"]]))
+            input_nodes.append(fu)
         else:
             input_nodes.append(sw)
 
@@ -244,15 +253,21 @@ def _generate_arbitrary_dag_core(
     prev_layer = list(input_nodes)
     gate_idx = 1
     wire_idx = 1
+    used_mxs: list[float] = []
 
     for lyr in range(n_hidden_layers):
         col_x = x_cols[lyr + 2]
         is_last_gate_layer = lyr == n_hidden_layers - 1
-        n_gates = 1 if is_last_gate_layer else rng.randint(2, 3)
+        if is_last_gate_layer:
+            n_gates = 1
+        elif difficulty == DifficultyTier.FRONTIER:
+            n_gates = 3 if lyr < 2 else 2
+        else:
+            n_gates = rng.randint(2, 3)
         gy_step = (y_max - y_min) / max(1, n_gates - 1) if n_gates > 1 else 0.0
         cur_layer: list[Component] = []
-        pool_no_not = GATE_POOL_NO_NOT
-        pool_all = GATE_POOL_NO_NOT + [ComponentKind.GATE_NOT]
+        pool_no_not = [ComponentKind.GATE_NAND, ComponentKind.GATE_NOR, ComponentKind.GATE_XOR, ComponentKind.GATE_AND, ComponentKind.GATE_OR] if difficulty == DifficultyTier.FRONTIER else GATE_POOL_NO_NOT
+        pool_all = pool_no_not + [ComponentKind.GATE_NOT]
 
         for gi in range(n_gates):
             gy = round(340.0 if n_gates == 1 else (y_min + 35.0 + gi * (gy_step * 0.85)), 1)
@@ -266,12 +281,27 @@ def _generate_arbitrary_dag_core(
             cur_layer.append(gate)
 
             n_in = 1 if gkind == ComponentKind.GATE_NOT else 2
-            srcs = rng.sample(prev_layer, k=n_in) if len(prev_layer) >= n_in else [prev_layer[0], prev_layer[-1]]
+            if difficulty == DifficultyTier.FRONTIER and len(prev_layer) >= n_in:
+                # Prefer crossed non-adjacent picks to maximize topological wire bridges
+                shifted = prev_layer[(gi + 1) % len(prev_layer) :] + prev_layer[: (gi + 1) % len(prev_layer)]
+                srcs = shifted[:n_in] if n_in == 1 else [shifted[0], shifted[-1]]
+            else:
+                srcs = rng.sample(prev_layer, k=n_in) if len(prev_layer) >= n_in else [prev_layer[0], prev_layer[-1]]
             for p_i, src_comp in enumerate(srcs):
                 dport = f"in{p_i}"
                 conns.append((src_comp.id, "out", gid, dport))
-                gap = max(24.0, gate.ports[dport].x - src_comp.ports["out"].x)
-                mx = round(src_comp.ports["out"].x + gap * (0.28 + 0.44 * ((wire_idx % 4) / 3.0)), 1)
+                sx_out = src_comp.ports["out"].x
+                dx_in = gate.ports[dport].x
+                gap = max(24.0, dx_in - sx_out)
+                mx = round(sx_out + gap * (0.24 + 0.52 * ((wire_idx % 5) / 4.0)), 1)
+                if abs(src_comp.ports["out"].y - gate.ports[dport].y) >= 1.0:
+                    for _shift_try in range(8):
+                        if all(abs(mx - u) >= 22.0 for u in used_mxs):
+                            break
+                        cand = round(sx_out + 18.0 + ((mx - sx_out + 24.0) % max(24.0, gap - 36.0)), 1)
+                        if sx_out + 12.0 <= cand <= dx_in - 12.0:
+                            mx = cand
+                    used_mxs.append(mx)
                 wire_idx += 1
                 nets.append(
                     WireNet(
@@ -282,7 +312,8 @@ def _generate_arbitrary_dag_core(
         prev_layer = cur_layer
 
     final_gate = prev_layer[0]
-    l1 = _make_led("L1", 1095.0, final_gate.center.y)
+    l1_x = 1125.0 if difficulty == DifficultyTier.FRONTIER else 1095.0
+    l1 = _make_led("L1", l1_x, final_gate.center.y)
     comps.append(l1)
     conns.append((final_gate.id, "out", "L1", "in"))
     nets.append(WireNet(net_id="ND_OUT_L1", points=[final_gate.ports["out"], l1.ports["in"]]))
@@ -306,7 +337,7 @@ def _generate_state_propagation(
     label_mode: LabelMode,
     seed: int,
 ) -> tuple[SchematicSpec, str]:
-    arb_prob = 0.40 if difficulty == DifficultyTier.EASY else 0.55
+    arb_prob = 0.40 if difficulty == DifficultyTier.EASY else (1.0 if difficulty == DifficultyTier.FRONTIER else 0.55)
     if rng.random() < arb_prob:
         spec, target_led, sw_ids = _generate_arbitrary_dag_core(rng, difficulty, label_mode, seed)
         if rng.random() < 0.45:
@@ -350,7 +381,7 @@ def _generate_state_propagation(
 
     for idx, y in enumerate(y_inputs):
         sw_id = f"SW{idx + 1}"
-        sw = _make_switch(sw_id, 215.0, y, closed=rng.choice([True, False]))
+        sw = _make_switch(sw_id, 198.0, y, closed=rng.choice([True, False]))
         comps.append(sw)
         sw_ids.append(sw_id)
         conns.append(("VCC", "out", sw_id, "in"))
@@ -367,7 +398,7 @@ def _generate_state_propagation(
             difficulty in (DifficultyTier.EASY, DifficultyTier.MEDIUM) and idx == 0 and rng.random() < 0.45
         )
         if include_fuse:
-            f1 = _make_fuse("F1", 325.0, y, intact=rng.choices([True, False], weights=[0.78, 0.22])[0])
+            f1 = _make_fuse("F1", 344.0, y, intact=rng.choices([True, False], weights=[0.78, 0.22])[0])
             comps.append(f1)
             conns.append((sw_id, "out", "F1", "in"))
             nets.append(WireNet(net_id=f"N_{sw_id}_F1", points=[sw.ports["out"], f1.ports["in"]]))
@@ -572,10 +603,16 @@ def _generate_bridge_vs_junction(
     conns: list[tuple[str, str, str, str]] = []
     nets: list[WireNet] = []
 
-    n_rails = 2 if difficulty == DifficultyTier.EASY else 3
-    n_cols = 2 if difficulty == DifficultyTier.EASY else 3
-    rail_ys = [170.0 + i * 75.0 for i in range(n_rails)]
-    col_xs = [310.0 + j * 270.0 for j in range(n_cols)]
+    if difficulty == DifficultyTier.FRONTIER:
+        n_rails = 4
+        n_cols = 4
+        rail_ys = [130.0, 200.0, 270.0, 340.0]
+        col_xs = [245.0, 470.0, 695.0, 920.0]
+    else:
+        n_rails = 2 if difficulty == DifficultyTier.EASY else 3
+        n_cols = 2 if difficulty == DifficultyTier.EASY else 3
+        rail_ys = [170.0 + i * 75.0 for i in range(n_rails)]
+        col_xs = [310.0 + j * 270.0 for j in range(n_cols)]
 
     rail_active = [True] + [False] * (n_rails - 1)
     active_idx = rng.randrange(n_rails)
@@ -644,7 +681,7 @@ def _generate_bridge_vs_junction(
             )
 
     nets, bridges = compute_wire_topology(nets)
-    use_multi_lamp = (difficulty != DifficultyTier.EASY and rng.random() < 0.65) or (rng.random() < 0.35)
+    use_multi_lamp = (difficulty == DifficultyTier.FRONTIER) or (difficulty != DifficultyTier.EASY and rng.random() < 0.65) or (rng.random() < 0.35)
     if use_multi_lamp:
         lamp_ids = [f"L{j + 1}" for j in range(n_cols)]
         probe_spec = SchematicSpec(
@@ -716,7 +753,7 @@ def _generate_equivalent_resistance(
     nets: list[WireNet] = []
     conns: list[tuple[str, str, str, str]] = []
 
-    use_ohms_law = rng.random() < 0.45
+    use_ohms_law = rng.random() < (0.65 if difficulty == DifficultyTier.FRONTIER else 0.45)
     supply_volts = rng.choice([12, 24])
 
     if use_ohms_law:
@@ -762,6 +799,11 @@ def _generate_equivalent_resistance(
             [(340.0, "parallel2_sw"), (685.0, "single"), (935.0, "parallel2")],
             [(265.0, "parallel2"), (605.0, "single"), (915.0, "parallel2_sw")],
         ])
+    elif difficulty == DifficultyTier.FRONTIER:
+        stages_xs = rng.choice([
+            [(235.0, "parallel2_sw"), (470.0, "single"), (725.0, "parallel3_sw"), (985.0, "parallel2_sw")],
+            [(225.0, "single"), (475.0, "parallel3_sw"), (745.0, "parallel2_sw"), (995.0, "parallel2_sw")],
+        ])
     else:
         stages_xs = rng.choice([
             [(265.0, "parallel2_sw"), (615.0, "parallel2_sw"), (960.0, "single")],
@@ -786,9 +828,10 @@ def _generate_equivalent_resistance(
             rid_t, rid_b = f"R{r_idx}", f"R{r_idx + 1}"
             r_idx += 2
 
-            left_x = cx - 125.0
-            right_x = cx + 125.0
-            top_y, bot_y = 225.0, 455.0
+            half_span = 94.0 if difficulty == DifficultyTier.FRONTIER else 125.0
+            left_x = cx - half_span
+            right_x = cx + half_span
+            top_y, bot_y = (200.0, 480.0) if "3" in kind_st else (225.0, 455.0)
 
             nets.append(WireNet(net_id=f"NP_IN_{st_pos}", points=[prev_anchor, Point(x=left_x, y=340.0)]))
             split_dots = [Point(x=left_x, y=340.0)]
@@ -796,14 +839,15 @@ def _generate_equivalent_resistance(
 
             has_sw = "sw" in kind_st
             top_sw_closed = rng.choice([True, False]) if has_sw else True
-            bot_sw_closed = True if (has_sw and not top_sw_closed) else rng.choice([True, True, False])
+            sw_off = 38.0 if difficulty == DifficultyTier.FRONTIER else 50.0
+            res_off = 42.0 if difficulty == DifficultyTier.FRONTIER else 52.0
 
             top_branch_node: dict[str, Any]
             if has_sw:
                 sid = f"SW{sw_idx}"
                 sw_idx += 1
-                sw = _make_switch(sid, cx - 50.0, top_y, closed=top_sw_closed)
-                res_t = _make_resistor(rid_t, cx + 52.0, top_y, r_top_val)
+                sw = _make_switch(sid, cx - sw_off, top_y, closed=top_sw_closed)
+                res_t = _make_resistor(rid_t, cx + res_off, top_y, r_top_val)
                 comps.extend([sw, res_t])
                 switch_states[sid] = top_sw_closed
                 nets.append(WireNet(net_id=f"NT_{st_pos}_1", points=[Point(x=left_x, y=340.0), Point(x=left_x, y=top_y), sw.ports["in"]], junction_dots=split_dots))
@@ -817,21 +861,35 @@ def _generate_equivalent_resistance(
                 nets.append(WireNet(net_id=f"NT_{st_pos}_2", points=[res_t.ports["p2"], Point(x=right_x, y=top_y), Point(x=right_x, y=340.0)], junction_dots=join_dots))
                 top_branch_node = {"type": "resistor", "id": rid_t, "ohm": r_top_val}
 
-            res_b = _make_resistor(rid_b, cx, bot_y, r_bot_val)
-            comps.append(res_b)
-            nets.append(WireNet(net_id=f"NB_{st_pos}_1", points=[Point(x=left_x, y=340.0), Point(x=left_x, y=bot_y), res_b.ports["p1"]]))
-            nets.append(WireNet(net_id=f"NB_{st_pos}_2", points=[res_b.ports["p2"], Point(x=right_x, y=bot_y), Point(x=right_x, y=340.0)]))
+            if difficulty == DifficultyTier.FRONTIER and has_sw and st_pos in (0, 3):
+                sid_b = f"SW{sw_idx}"
+                sw_idx += 1
+                bot_sw_closed = True if not top_sw_closed else rng.choice([True, False])
+                sw_b = _make_switch(sid_b, cx - sw_off, bot_y, closed=bot_sw_closed)
+                res_b = _make_resistor(rid_b, cx + res_off, bot_y, r_bot_val)
+                comps.extend([sw_b, res_b])
+                switch_states[sid_b] = bot_sw_closed
+                nets.append(WireNet(net_id=f"NB_{st_pos}_1", points=[Point(x=left_x, y=340.0), Point(x=left_x, y=bot_y), sw_b.ports["in"]]))
+                nets.append(WireNet(net_id=f"NB_{st_pos}_2", points=[sw_b.ports["out"], res_b.ports["p1"]]))
+                nets.append(WireNet(net_id=f"NB_{st_pos}_3", points=[res_b.ports["p2"], Point(x=right_x, y=bot_y), Point(x=right_x, y=340.0)]))
+                bot_branch_node = {"type": "resistor", "id": rid_b, "ohm": r_bot_val, "switch": sid_b}
+            else:
+                res_b = _make_resistor(rid_b, cx, bot_y, r_bot_val)
+                comps.append(res_b)
+                nets.append(WireNet(net_id=f"NB_{st_pos}_1", points=[Point(x=left_x, y=340.0), Point(x=left_x, y=bot_y), res_b.ports["p1"]]))
+                nets.append(WireNet(net_id=f"NB_{st_pos}_2", points=[res_b.ports["p2"], Point(x=right_x, y=bot_y), Point(x=right_x, y=340.0)]))
+                bot_branch_node = {"type": "resistor", "id": rid_b, "ohm": r_bot_val}
 
-            children = [top_branch_node, {"type": "resistor", "id": rid_b, "ohm": r_bot_val}]
-            if difficulty == DifficultyTier.HARD and st_pos == 1:
+            children = [top_branch_node, bot_branch_node]
+            if (difficulty == DifficultyTier.HARD and st_pos == 1) or (difficulty == DifficultyTier.FRONTIER and "3" in kind_st):
                 mid_val = rng.choice([60, 120])
                 rid_m = f"R{r_idx}"
                 r_idx += 1
                 sid_m = f"SW{sw_idx}"
                 sw_idx += 1
                 sw_m_closed = rng.choice([True, False])
-                sw_m = _make_switch(sid_m, cx - 50.0, 340.0, closed=sw_m_closed)
-                res_m = _make_resistor(rid_m, cx + 52.0, 340.0, mid_val)
+                sw_m = _make_switch(sid_m, cx - sw_off, 340.0, closed=sw_m_closed)
+                res_m = _make_resistor(rid_m, cx + res_off, 340.0, mid_val)
                 comps.extend([sw_m, res_m])
                 switch_states[sid_m] = sw_m_closed
                 nets.append(WireNet(net_id=f"NM_{st_pos}_1", points=[Point(x=left_x, y=340.0), sw_m.ports["in"]]))
@@ -899,72 +957,140 @@ def _generate_fault_diagnosis(
     conns: list[tuple[str, str, str, str]] = []
     nets: list[WireNet] = []
 
-    vcc1 = _make_source("VCC1", 85.0, 210.0, level=1)
-    vcc2_lvl = 1 if rng.random() < 0.8 else 0
-    vcc2 = _make_source("VCC2", 85.0, 410.0, level=vcc2_lvl)
-    fuse_intact = True
-    f1 = _make_fuse("F1", 210.0, 210.0, intact=fuse_intact)
-    sw1 = _make_switch("SW1", 345.0, 210.0, closed=rng.choices([True, False], weights=[0.85, 0.15])[0])
-    sw2 = _make_switch("SW2", 250.0, 410.0, closed=rng.choices([True, False], weights=[0.85, 0.15])[0])
+    if difficulty == DifficultyTier.FRONTIER:
+        # 4-switch, 3-gate crossed fault isolation topology with non-overlapping top probe rail
+        vcc1 = _make_source("VCC1", 80.0, 225.0, level=1)
+        vcc2 = _make_source("VCC2", 80.0, 445.0, level=1 if rng.random() < 0.85 else 0)
+        f1 = _make_fuse("F1", 190.0, 225.0, intact=True)
+        sw1 = _make_switch("SW1", 315.0, 225.0, closed=rng.choices([True, False], weights=[0.85, 0.15])[0])
+        sw2 = _make_switch("SW2", 215.0, 335.0, closed=rng.choices([True, False], weights=[0.8, 0.2])[0])
+        sw3 = _make_switch("SW3", 215.0, 445.0, closed=rng.choices([True, False], weights=[0.85, 0.15])[0])
+        sw4 = _make_switch("SW4", 315.0, 540.0, closed=rng.choices([True, False], weights=[0.8, 0.2])[0])
 
-    if difficulty == DifficultyTier.EASY:
-        u1_y, u2_y = 260.0, 390.0
-    elif difficulty == DifficultyTier.MEDIUM and seed % 2 == 1:
-        u1_y, u2_y = 335.0, 260.0
+        u1 = _make_gate("U1", rng.choice(GATE_POOL_NO_NOT), 500.0, 265.0)
+        u2 = _make_gate("U2", rng.choice(GATE_POOL_NO_NOT), 500.0, 455.0)
+        u3 = _make_gate("U3", rng.choice(GATE_POOL_NO_NOT), 770.0, 355.0)
+        l1 = _make_led("L1", 1015.0, 355.0)
+
+        tp1 = Component(id="TP1", kind=ComponentKind.PROBE, center=Point(x=250.0, y=130.0), ports={"in": Point(x=250.0, y=225.0)})
+        tp2 = Component(id="TP2", kind=ComponentKind.PROBE, center=Point(x=630.0, y=130.0), ports={"in": Point(x=630.0, y=265.0)})
+        tp3 = Component(id="TP3", kind=ComponentKind.PROBE, center=Point(x=895.0, y=130.0), ports={"in": Point(x=895.0, y=355.0)})
+
+        comps = [vcc1, vcc2, f1, sw1, sw2, sw3, sw4, u1, u2, u3, l1, tp1, tp2, tp3]
+        conns = [
+            ("VCC1", "out", "F1", "in"),
+            ("F1", "out", "SW1", "in"),
+            ("VCC1", "out", "SW2", "in"),
+            ("VCC2", "out", "SW3", "in"),
+            ("VCC2", "out", "SW4", "in"),
+            ("SW1", "out", "U1", "in0"),
+            ("SW3", "out", "U1", "in1"),
+            ("SW2", "out", "U2", "in0"),
+            ("SW4", "out", "U2", "in1"),
+            ("U1", "out", "U3", "in0"),
+            ("U2", "out", "U3", "in1"),
+            ("U3", "out", "L1", "in"),
+            ("F1", "out", "TP1", "in"),
+            ("U1", "out", "TP2", "in"),
+            ("U3", "out", "TP3", "in"),
+        ]
+        nets = [
+            WireNet(net_id="NF_VCC1", points=[vcc1.ports["out"], f1.ports["in"]]),
+            WireNet(net_id="NF_V1_SW2", points=[Point(x=132.0, y=225.0), Point(x=132.0, y=335.0), sw2.ports["in"]], junction_dots=[Point(x=132.0, y=225.0)]),
+            WireNet(net_id="NF_F1_SW1", points=[f1.ports["out"], sw1.ports["in"]], junction_dots=[Point(x=250.0, y=225.0)]),
+            WireNet(net_id="NF_VCC2", points=[vcc2.ports["out"], sw3.ports["in"]]),
+            WireNet(net_id="NF_V2_SW4", points=[Point(x=132.0, y=445.0), Point(x=132.0, y=540.0), sw4.ports["in"]], junction_dots=[Point(x=132.0, y=445.0)]),
+            WireNet(net_id="NF_SW1_U1", points=_route_orthogonal("NF_SW1_U1", sw1.ports["out"], u1.ports["in0"], 415.0)),
+            WireNet(net_id="NF_SW3_U1", points=_route_orthogonal("NF_SW3_U1", sw3.ports["out"], u1.ports["in1"], 380.0)),
+            WireNet(net_id="NF_SW2_U2", points=_route_orthogonal("NF_SW2_U2", sw2.ports["out"], u2.ports["in0"], 395.0)),
+            WireNet(net_id="NF_SW4_U2", points=_route_orthogonal("NF_SW4_U2", sw4.ports["out"], u2.ports["in1"], 430.0)),
+            WireNet(net_id="NF_U1_U3", points=_route_orthogonal("NF_U1_U3", u1.ports["out"], u3.ports["in0"], 665.0), junction_dots=[Point(x=630.0, y=265.0)]),
+            WireNet(net_id="NF_U2_U3", points=_route_orthogonal("NF_U2_U3", u2.ports["out"], u3.ports["in1"], 690.0)),
+            WireNet(net_id="NF_U3_L1", points=[u3.ports["out"], l1.ports["in"]], junction_dots=[Point(x=895.0, y=355.0)]),
+            WireNet(net_id="NTP1", points=[Point(x=250.0, y=225.0), Point(x=250.0, y=144.0)]),
+            WireNet(net_id="NTP2", points=[Point(x=630.0, y=265.0), Point(x=630.0, y=144.0)]),
+            WireNet(net_id="NTP3", points=[Point(x=895.0, y=355.0), Point(x=895.0, y=144.0)]),
+        ]
+        pool_candidates = [
+            {"label": "A", "component_id": "F1", "fault_mode": "OPEN", "text": "A: Fuse F1 blown open"},
+            {"label": "B", "component_id": "U1", "fault_mode": "STUCK_LOW", "text": "B: Gate U1 stuck LOW"},
+            {"label": "C", "component_id": "U1", "fault_mode": "STUCK_HIGH", "text": "C: Gate U1 stuck HIGH"},
+            {"label": "D", "component_id": "U3", "fault_mode": "STUCK_LOW", "text": "D: Gate U3 stuck LOW"},
+            {"label": "E", "component_id": "U3", "fault_mode": "STUCK_HIGH", "text": "E: Gate U3 stuck HIGH"},
+            {"label": "F", "component_id": "SW1", "fault_mode": "OPEN", "text": "F: Switch SW1 stuck OPEN"},
+            {"label": "G", "component_id": "U2", "fault_mode": "INVERT_BUBBLE", "text": "G: Gate U2 inverted"},
+            {"label": "H", "component_id": "U3", "fault_mode": "INVERT_BUBBLE", "text": "H: Gate U3 inverted"},
+        ]
     else:
-        u1_y, u2_y = 290.0, 355.0
+        vcc1 = _make_source("VCC1", 85.0, 210.0, level=1)
+        vcc2_lvl = 1 if rng.random() < 0.8 else 0
+        vcc2 = _make_source("VCC2", 85.0, 410.0, level=vcc2_lvl)
+        fuse_intact = True
+        f1 = _make_fuse("F1", 210.0, 210.0, intact=fuse_intact)
+        sw1 = _make_switch("SW1", 345.0, 210.0, closed=rng.choices([True, False], weights=[0.85, 0.15])[0])
+        sw2 = _make_switch("SW2", 250.0, 410.0, closed=rng.choices([True, False], weights=[0.85, 0.15])[0])
 
-    g1_kind = rng.choice(GATE_POOL_NO_NOT)
-    g2_kind = rng.choice(GATE_POOL_NO_NOT)
-    u1 = _make_gate("U1", g1_kind, 540.0, u1_y)
-    u2 = _make_gate("U2", g2_kind, 760.0, u2_y)
-    l1 = _make_led("L1", 985.0, u2_y)
+        if difficulty == DifficultyTier.EASY:
+            u1_y, u2_y = 260.0, 390.0
+        elif difficulty == DifficultyTier.MEDIUM and seed % 2 == 1:
+            u1_y, u2_y = 335.0, 260.0
+        else:
+            u1_y, u2_y = 290.0, 355.0
 
-    tp1 = Component(id="TP1", kind=ComponentKind.PROBE, center=Point(x=280.0, y=155.0), ports={"in": Point(x=280.0, y=210.0)})
-    tp2 = Component(id="TP2", kind=ComponentKind.PROBE, center=Point(x=635.0, y=u1_y - 60.0), ports={"in": Point(x=635.0, y=u1_y)})
-    tp3 = Component(id="TP3", kind=ComponentKind.PROBE, center=Point(x=870.0, y=u2_y - 65.0), ports={"in": Point(x=870.0, y=u2_y)})
+        g1_kind = rng.choice(GATE_POOL_NO_NOT)
+        g2_kind = rng.choice(GATE_POOL_NO_NOT)
+        u1 = _make_gate("U1", g1_kind, 540.0, u1_y)
+        u2 = _make_gate("U2", g2_kind, 760.0, u2_y)
+        l1 = _make_led("L1", 985.0, u2_y)
 
-    comps.extend([vcc1, vcc2, f1, sw1, sw2, u1, u2, l1, tp1, tp2, tp3])
-    conns.extend([
-        ("VCC1", "out", "F1", "in"),
-        ("F1", "out", "SW1", "in"),
-        ("SW1", "out", "U1", "in0"),
-        ("VCC2", "out", "SW2", "in"),
-        ("SW2", "out", "U1", "in1"),
-        ("U1", "out", "U2", "in0"),
-        ("SW2", "out", "U2", "in1"),
-        ("U2", "out", "L1", "in"),
-        ("F1", "out", "TP1", "in"),
-        ("U1", "out", "TP2", "in"),
-        ("U2", "out", "TP3", "in"),
-    ])
+        tp1 = Component(id="TP1", kind=ComponentKind.PROBE, center=Point(x=280.0, y=155.0), ports={"in": Point(x=280.0, y=210.0)})
+        tp2_below = u2_y < u1_y
+        tp2_cy = (u1_y + 70.0) if tp2_below else (u1_y - 60.0)
+        tp2_wire_end_y = (tp2_cy - 12.0) if tp2_below else (tp2_cy + 15.0)
+        tp2 = Component(id="TP2", kind=ComponentKind.PROBE, center=Point(x=635.0, y=tp2_cy), ports={"in": Point(x=635.0, y=u1_y)})
+        tp3 = Component(id="TP3", kind=ComponentKind.PROBE, center=Point(x=870.0, y=u2_y - 65.0), ports={"in": Point(x=870.0, y=u2_y)})
 
-    swap_hard_inputs = difficulty == DifficultyTier.HARD and rng.random() < 0.5
-    u1_sw2_mx = 455.0 if swap_hard_inputs else 415.0
-    nets.extend([
-        WireNet(net_id="N1", points=[vcc1.ports["out"], f1.ports["in"]]),
-        WireNet(net_id="N2", points=[f1.ports["out"], sw1.ports["in"]], junction_dots=[Point(x=280.0, y=210.0)]),
-        WireNet(net_id="N3", points=_route_orthogonal("N3", sw1.ports["out"], u1.ports["in0"], 445.0)),
-        WireNet(net_id="N4", points=[vcc2.ports["out"], sw2.ports["in"]]),
-        WireNet(net_id="N5", points=_route_orthogonal("N5", sw2.ports["out"], u1.ports["in1"], u1_sw2_mx), junction_dots=[Point(x=u1_sw2_mx, y=410.0)]),
-        WireNet(net_id="N6", points=_route_orthogonal("N6", u1.ports["out"], u2.ports["in0"], 650.0), junction_dots=[Point(x=635.0, y=u1_y)]),
-        WireNet(net_id="N7", points=_route_orthogonal("N7", sw2.ports["out"], u2.ports["in1"], 415.0)),
-        WireNet(net_id="N8", points=[u2.ports["out"], l1.ports["in"]], junction_dots=[Point(x=870.0, y=u2_y)]),
-        WireNet(net_id="NTP1", points=[Point(x=280.0, y=210.0), Point(x=280.0, y=170.0)]),
-        WireNet(net_id="NTP2", points=[Point(x=635.0, y=u1_y), Point(x=635.0, y=u1_y - 45.0)]),
-        WireNet(net_id="NTP3", points=[Point(x=870.0, y=u2_y), Point(x=870.0, y=u2_y - 50.0)]),
-    ])
+        comps.extend([vcc1, vcc2, f1, sw1, sw2, u1, u2, l1, tp1, tp2, tp3])
+        conns.extend([
+            ("VCC1", "out", "F1", "in"),
+            ("F1", "out", "SW1", "in"),
+            ("SW1", "out", "U1", "in0"),
+            ("VCC2", "out", "SW2", "in"),
+            ("SW2", "out", "U1", "in1"),
+            ("U1", "out", "U2", "in0"),
+            ("SW2", "out", "U2", "in1"),
+            ("U2", "out", "L1", "in"),
+            ("F1", "out", "TP1", "in"),
+            ("U1", "out", "TP2", "in"),
+            ("U2", "out", "TP3", "in"),
+        ])
 
-    pool_candidates = [
-        {"label": "A", "component_id": "F1", "fault_mode": "OPEN", "text": "A: Fuse F1 blown open"},
-        {"label": "B", "component_id": "U1", "fault_mode": "STUCK_LOW", "text": "B: Gate U1 output stuck LOW"},
-        {"label": "C", "component_id": "U1", "fault_mode": "STUCK_HIGH", "text": "C: Gate U1 output stuck HIGH"},
-        {"label": "D", "component_id": "U2", "fault_mode": "STUCK_LOW", "text": "D: Gate U2 output stuck LOW"},
-        {"label": "E", "component_id": "U2", "fault_mode": "STUCK_HIGH", "text": "E: Gate U2 output stuck HIGH"},
-        {"label": "F", "component_id": "SW1", "fault_mode": "OPEN", "text": "F: Switch SW1 stuck OPEN"},
-        {"label": "G", "component_id": "SW2", "fault_mode": "OPEN", "text": "G: Switch SW2 stuck OPEN"},
-        {"label": "H", "component_id": "U2", "fault_mode": "INVERT_BUBBLE", "text": "H: Gate U2 output inverted"},
-    ]
+        swap_hard_inputs = difficulty == DifficultyTier.HARD and rng.random() < 0.5
+        u1_sw2_mx = 455.0 if swap_hard_inputs else 415.0
+        nets.extend([
+            WireNet(net_id="N1", points=[vcc1.ports["out"], f1.ports["in"]]),
+            WireNet(net_id="N2", points=[f1.ports["out"], sw1.ports["in"]], junction_dots=[Point(x=280.0, y=210.0)]),
+            WireNet(net_id="N3", points=_route_orthogonal("N3", sw1.ports["out"], u1.ports["in0"], 445.0)),
+            WireNet(net_id="N4", points=[vcc2.ports["out"], sw2.ports["in"]]),
+            WireNet(net_id="N5", points=_route_orthogonal("N5", sw2.ports["out"], u1.ports["in1"], u1_sw2_mx), junction_dots=[Point(x=u1_sw2_mx, y=410.0)]),
+            WireNet(net_id="N6", points=_route_orthogonal("N6", u1.ports["out"], u2.ports["in0"], 650.0), junction_dots=[Point(x=635.0, y=u1_y)]),
+            WireNet(net_id="N7", points=_route_orthogonal("N7", sw2.ports["out"], u2.ports["in1"], 415.0)),
+            WireNet(net_id="N8", points=[u2.ports["out"], l1.ports["in"]], junction_dots=[Point(x=870.0, y=u2_y)]),
+            WireNet(net_id="NTP1", points=[Point(x=280.0, y=210.0), Point(x=280.0, y=170.0)]),
+            WireNet(net_id="NTP2", points=[Point(x=635.0, y=u1_y), Point(x=635.0, y=tp2_wire_end_y)]),
+            WireNet(net_id="NTP3", points=[Point(x=870.0, y=u2_y), Point(x=870.0, y=u2_y - 50.0)]),
+        ])
+
+        pool_candidates = [
+            {"label": "A", "component_id": "F1", "fault_mode": "OPEN", "text": "A: Fuse F1 blown open"},
+            {"label": "B", "component_id": "U1", "fault_mode": "STUCK_LOW", "text": "B: Gate U1 output stuck LOW"},
+            {"label": "C", "component_id": "U1", "fault_mode": "STUCK_HIGH", "text": "C: Gate U1 output stuck HIGH"},
+            {"label": "D", "component_id": "U2", "fault_mode": "STUCK_LOW", "text": "D: Gate U2 output stuck LOW"},
+            {"label": "E", "component_id": "U2", "fault_mode": "STUCK_HIGH", "text": "E: Gate U2 output stuck HIGH"},
+            {"label": "F", "component_id": "SW1", "fault_mode": "OPEN", "text": "F: Switch SW1 stuck OPEN"},
+            {"label": "G", "component_id": "SW2", "fault_mode": "OPEN", "text": "G: Switch SW2 stuck OPEN"},
+            {"label": "H", "component_id": "U2", "fault_mode": "INVERT_BUBBLE", "text": "H: Gate U2 output inverted"},
+        ]
     rng.shuffle(pool_candidates)
 
     temp_spec = SchematicSpec(components=comps, nets=nets, connections=conns)
@@ -1028,7 +1154,8 @@ def _generate_counterfactual_pair(
     seed: int,
 ) -> tuple[SchematicSpec, str]:
     """Side-by-side Panel A vs Panel B with exactly 1 surgical visual mutation."""
-    base_spec, _ = _generate_state_propagation(rng, difficulty, label_mode, seed)
+    base_diff = DifficultyTier.HARD if difficulty == DifficultyTier.FRONTIER else difficulty
+    base_spec, _ = _generate_state_propagation(rng, base_diff, label_mode, seed)
     panel_b = copy.deepcopy(base_spec)
     panel_b.drawing_number = f"SF-PAIR-B-{seed:04d}"
 
@@ -1091,13 +1218,20 @@ def _generate_component_audit(
     nets: list[WireNet] = []
     conns: list[tuple[str, str, str, str]] = []
 
-    n_rows = 2 if difficulty == DifficultyTier.EASY else (3 if difficulty == DifficultyTier.MEDIUM else 4)
+    if difficulty == DifficultyTier.FRONTIER:
+        n_rows = 5
+        row_step = 102.0
+        y_start = 122.0
+    else:
+        n_rows = 2 if difficulty == DifficultyTier.EASY else (3 if difficulty == DifficultyTier.MEDIUM else 4)
+        row_step = 125.0
+        y_start = 145.0
     r_cnt = 1
     sw_cnt = 1
     g_cnt = 1
 
     for row in range(n_rows):
-        ry = 145.0 + row * 125.0
+        ry = y_start + row * row_step
         vcc = _make_source(f"VCC{row + 1}", 95.0, ry, level=1)
         sw = _make_switch(f"SW{sw_cnt}", 235.0, ry, closed=rng.choice([True, False]))
         sw_cnt += 1
@@ -1203,25 +1337,28 @@ def _generate_whole_system(
         y_inputs = [150.0, 295.0, 440.0]
     elif difficulty == DifficultyTier.MEDIUM:
         y_inputs = [150.0, 295.0, 440.0]
+    elif difficulty == DifficultyTier.FRONTIER:
+        y_inputs = [122.0, 222.0, 322.0, 422.0, 522.0]
     else:
         y_inputs = [140.0, 265.0, 390.0, 515.0]
 
-    vcc = _make_source("VCC", 78.0, y_inputs[0], level=1, volts=supply_v)
-    fuse = _make_fuse("F1", 175.0, y_inputs[0], intact=rng.choices([True, False], weights=[0.82, 0.18])[0])
+    vcc = _make_source("VCC", 75.0, y_inputs[0], level=1, volts=supply_v)
+    fuse = _make_fuse("F1", 168.0, y_inputs[0], intact=rng.choices([True, False], weights=[0.82, 0.18])[0])
     comps.extend([vcc, fuse])
     conns.append(("VCC", "out", "F1", "in"))
     nets.append(WireNet(net_id="NW_VCC_F1", points=[vcc.ports["out"], fuse.ports["in"]]))
 
-    bus_x = 232.0
+    bus_x = 224.0
     sw_ids: list[str] = []
     bus_segs: list[WireSegment] = [WireSegment(net_id="NW_BUS", p1=fuse.ports["out"], p2=Point(x=bus_x, y=y_inputs[0]))]
     bus_dots: list[Point] = [Point(x=bus_x, y=y_inputs[0])]
     if len(y_inputs) > 1:
         bus_segs.append(WireSegment(net_id="NW_BUS", p1=Point(x=bus_x, y=y_inputs[0]), p2=Point(x=bus_x, y=y_inputs[-1])))
 
+    sw_x = 292.0 if difficulty == DifficultyTier.FRONTIER else 305.0
     for idx, y in enumerate(y_inputs):
         sw_id = f"SW{idx + 1}"
-        sw = _make_switch(sw_id, 305.0, y, closed=rng.choice([True, False]))
+        sw = _make_switch(sw_id, sw_x, y, closed=rng.choice([True, False]))
         comps.append(sw)
         sw_ids.append(sw_id)
         conns.append(("F1", "out", sw_id, "in"))
@@ -1265,6 +1402,30 @@ def _generate_whole_system(
         ]
         u_out = u2
         u_aux = u1
+    elif difficulty == DifficultyTier.FRONTIER:
+        f2 = _make_fuse("F2", 385.0, y_inputs[3], intact=rng.choices([True, False], weights=[0.85, 0.15])[0])
+        u_not = _make_gate("U_NOT", ComponentKind.GATE_NOT, 395.0, y_inputs[1])
+        u1 = _make_gate("U1", rng.choice([ComponentKind.GATE_NAND, ComponentKind.GATE_NOR, ComponentKind.GATE_XOR]), 545.0, 175.0)
+        u2 = _make_gate("U2", rng.choice([ComponentKind.GATE_NAND, ComponentKind.GATE_NOR, ComponentKind.GATE_XOR]), 545.0, 360.0)
+        u3 = _make_gate("U3", rng.choice([ComponentKind.GATE_NAND, ComponentKind.GATE_NOR, ComponentKind.GATE_XOR]), 695.0, 245.0)
+        u4 = _make_gate("U4", rng.choice([ComponentKind.GATE_NAND, ComponentKind.GATE_NOR, ComponentKind.GATE_AND]), 745.0, 445.0)
+        comps.extend([f2, u_not, u1, u2, u3, u4])
+        conns.extend([("SW2", "out", "U_NOT", "in0"), ("SW4", "out", "F2", "in")])
+        nets.append(WireNet(net_id="NW_SW2_NOT", points=[comp_map["SW2"].ports["out"], u_not.ports["in0"]]))
+        nets.append(WireNet(net_id="NW_SW4_F2", points=[comp_map["SW4"].ports["out"], f2.ports["in"]]))
+        comp_map.update({"F2": f2, "U_NOT": u_not})
+        wires = [
+            ("SW1", "U1", "in0", 460.0),
+            ("SW3", "U1", "in1", 475.0),
+            ("U_NOT", "U2", "in0", 465.0),
+            ("F2", "U2", "in1", 480.0),
+            ("U1", "U3", "in0", 615.0),
+            ("U2", "U3", "in1", 630.0),
+            ("U2", "U4", "in0", 645.0),
+            ("SW5", "U4", "in1", 605.0),
+        ]
+        u_out = u4 if rng.random() < 0.45 else u3
+        u_aux = u3 if u_out is u4 else u4
     else:
         u_not = _make_gate("U_NOT", ComponentKind.GATE_NOT, 420.0, 265.0)
         u1 = _make_gate("U1", rng.choice(GATE_POOL_NO_NOT), 565.0, 195.0)
@@ -1317,7 +1478,7 @@ def _generate_whole_system(
     )
 
     top_y, bot_y = 430.0, 560.0
-    if difficulty == DifficultyTier.HARD:
+    if difficulty in (DifficultyTier.HARD, DifficultyTier.FRONTIER):
         r1 = _make_resistor("R1", 915.0, 495.0, r_ser)
         left_x, right_x = 970.0, 1110.0
         r2 = _make_resistor("R2", 1040.0, top_y, r_p1)
@@ -1380,9 +1541,10 @@ def _generate_whole_system(
     )
 
     if q_var == "system_current_ma":
+        r_hi = "3" if difficulty in (DifficultyTier.HARD, DifficultyTier.FRONTIER) else "2"
         question = (
             f"Trace the whole board from {supply_v}V VCC through fuse F1, switches {', '.join(sw_ids)}, and logic gates to load relay L1. "
-            f"If L1 is ON, calculate the total current flowing from {supply_v}V through the load resistor bank (R1..R{'3' if difficulty == DifficultyTier.HARD else '2'}) in mA "
+            f"If L1 is ON, calculate the total current flowing from {supply_v}V through the load resistor bank (R1..R{r_hi}) in mA "
             f"(0 mA if L1 is OFF or F1 blown). Reply with exact current (e.g. '200 mA')."
         )
     elif q_var == "what_if_switch_toggle":
@@ -1429,3 +1591,115 @@ def generate_task_spec(
     spec.metadata["family"] = family.value
     spec.metadata["difficulty"] = difficulty.value
     return spec, q
+
+
+def select_decisive_occlusion_target(
+    spec: SchematicSpec,
+    family: TaskFamily,
+    seed: int = 0,
+) -> tuple[str, tuple[float, float, float, float]]:
+    """Select a decisive component/crossing ROI whose occlusion makes the answer undeterminable."""
+    rng = random.Random(seed + 313)
+
+    def _comp_roi(comp: Component, ox: float = 0.0, oy: float = 0.0, scale: float = 1.0) -> tuple[float, float, float, float]:
+        cx = ox + comp.center.x * scale
+        cy = oy + comp.center.y * scale
+        if comp.kind == ComponentKind.SWITCH:
+            return (cx - 26 * scale, cy - 22 * scale, cx + 26 * scale, cy + 14 * scale)
+        if comp.kind == ComponentKind.FUSE:
+            return (cx - 22 * scale, cy - 14 * scale, cx + 22 * scale, cy + 14 * scale)
+        if comp.kind in (
+            ComponentKind.GATE_AND,
+            ComponentKind.GATE_OR,
+            ComponentKind.GATE_NAND,
+            ComponentKind.GATE_NOR,
+            ComponentKind.GATE_XOR,
+            ComponentKind.GATE_NOT,
+        ):
+            off_x = 22.0 if comp.kind == ComponentKind.GATE_NOT else 32.0
+            bx = ox + (comp.center.x + off_x) * scale
+            return (bx - 16 * scale, cy - 16 * scale, bx + 16 * scale, cy + 16 * scale)
+        if comp.kind == ComponentKind.RESISTOR:
+            return (cx - 32 * scale, cy - 26 * scale, cx + 32 * scale, cy + 28 * scale)
+        if comp.kind in (ComponentKind.PROBE, ComponentKind.TEST_POINT):
+            return (cx - 46 * scale, cy - 15 * scale, cx + 46 * scale, cy + 15 * scale)
+        return (cx - 24 * scale, cy - 24 * scale, cx + 24 * scale, cy + 24 * scale)
+
+    if family == TaskFamily.COUNTERFACTUAL_PAIR and spec.secondary_panel is not None:
+        ox = spec.canvas_width / 2.0 + 15.0
+        oy = 75.0
+        scale = 0.62
+        diff_desc = spec.metadata.get("panel_diff_description", "")
+        target_comp: Optional[Component] = None
+        for comp in spec.secondary_panel.components:
+            if comp.id in diff_desc:
+                target_comp = comp
+                break
+        if target_comp is None:
+            cands = [c for c in spec.secondary_panel.components if c.kind in (
+                ComponentKind.SWITCH, ComponentKind.FUSE, ComponentKind.GATE_NAND, ComponentKind.GATE_NOR, ComponentKind.GATE_AND, ComponentKind.GATE_OR
+            )]
+            target_comp = cands[0] if cands else spec.secondary_panel.components[0]
+        return f"B_{target_comp.id}", _comp_roi(target_comp, ox=ox, oy=oy, scale=scale)
+
+    if family == TaskFamily.FAULT_DIAGNOSIS:
+        probes = [c for c in spec.components if c.kind == ComponentKind.PROBE]
+        if probes:
+            p = rng.choice(probes)
+            return p.id, _comp_roi(p)
+
+    if family == TaskFamily.BRIDGE_VS_JUNCTION:
+        if spec.bridges:
+            idx = rng.randrange(len(spec.bridges))
+            br = spec.bridges[idx]
+            r = max(16.0, br.radius + 6.0)
+            return f"BR_{idx}", (br.center.x - r, br.center.y - r, br.center.x + r, br.center.y + r)
+        sws = [c for c in spec.components if c.kind == ComponentKind.SWITCH]
+        if sws:
+            sw = rng.choice(sws)
+            return sw.id, _comp_roi(sw)
+
+    if family == TaskFamily.EQUIVALENT_RESISTANCE:
+        sws = [c for c in spec.components if c.kind == ComponentKind.SWITCH]
+        ress = [c for c in spec.components if c.kind == ComponentKind.RESISTOR]
+        cands = sws + ress
+        if cands:
+            c = rng.choice(cands)
+            return c.id, _comp_roi(c)
+
+    if family == TaskFamily.COMPONENT_AUDIT:
+        qtype = spec.metadata.get("audit_query", {}).get("type", "")
+        if "resistor" in qtype:
+            ress = [c for c in spec.components if c.kind == ComponentKind.RESISTOR]
+            if ress:
+                c = rng.choice(ress)
+                return c.id, _comp_roi(c)
+        if "gate" in qtype:
+            gates = [c for c in spec.components if c.kind.value.startswith("gate_")]
+            if gates:
+                c = rng.choice(gates)
+                return c.id, _comp_roi(c)
+        sws = [c for c in spec.components if c.kind == ComponentKind.SWITCH]
+        if sws:
+            c = rng.choice(sws)
+            return c.id, _comp_roi(c)
+
+    # STATE_PROPAGATION / WHOLE_SYSTEM: prefer toggled switch, fuse, or downstream gate/switch
+    tog_id = spec.metadata.get("toggle_switch_id")
+    if tog_id:
+        c = next((x for x in spec.components if x.id == tog_id), None)
+        if c is not None:
+            return c.id, _comp_roi(c)
+
+    cands = [
+        c for c in spec.components
+        if c.kind in (
+            ComponentKind.GATE_NAND, ComponentKind.GATE_NOR, ComponentKind.GATE_AND,
+            ComponentKind.GATE_OR, ComponentKind.GATE_XOR, ComponentKind.FUSE, ComponentKind.SWITCH,
+        )
+    ]
+    if cands:
+        c = cands[-1] if len(cands) >= 2 and rng.random() < 0.6 else rng.choice(cands)
+        return c.id, _comp_roi(c)
+    c0 = spec.components[0]
+    return c0.id, _comp_roi(c0)

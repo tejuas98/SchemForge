@@ -1,0 +1,22 @@
+{
+  "total_tasks": 147,
+  "requested_count": 140,
+  "unique_signatures": 140,
+  "capped_at_unique_limit": false,
+  "rejected_candidates": 0,
+  "acceptance_rate": 1.0,
+  "base_seed": 2026,
+  "dataset_jsonl": "dataset.jsonl",
+  "rejected_jsonl": null,
+  "lazy_render": false,
+  "materialized_images": 147,
+  "families": [
+    "bridge_vs_junction",
+    "component_audit",
+    "counterfactual_pair",
+    "equivalent_resistance",
+    "fault_diagnosis",
+    "state_propagation",
+    "whole_system"
+  ]
+}

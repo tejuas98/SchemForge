@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Callable, Optional
 
 from schemforge.degradation import apply_degradation
-from schemforge.generator import generate_task_spec
+from schemforge.generator import generate_task_spec, select_decisive_occlusion_target
 from schemforge.netlist import (
     DegradationProfile,
     DifficultyTier,
@@ -40,6 +40,17 @@ def _build_spec_only_worker(job: dict) -> TaskPackage:
 
     spec, question = generate_task_spec(fam, diff, lmode, seed)
     proof = solve_task(spec, fam)
+    if deg in (DegradationProfile.OCCLUDED_CROP, DegradationProfile.GLARE_OBSTRUCTED):
+        occ_id, occ_roi = select_decisive_occlusion_target(spec, fam, seed=seed)
+        spec.metadata["occluded_target_id"] = occ_id
+        spec.metadata["occlusion_roi"] = list(occ_roi)
+        proof = proof.model_copy(
+            update={
+                "answer": "CANNOT_DETERMINE",
+                "choices": (list(proof.choices) + (["CANNOT_DETERMINE"] if proof.choices and "CANNOT_DETERMINE" not in proof.choices else [])),
+                "proof_steps": [*proof.proof_steps, f"Decisive evidence {occ_id} obscured ({deg.value}) -> CANNOT_DETERMINE"],
+            }
+        )
     return TaskPackage(
         task_id=tid,
         seed=seed,
@@ -102,17 +113,30 @@ def build_single_task(
     spec_dir.mkdir(parents=True, exist_ok=True)
 
     last_pkg: Optional[TaskPackage] = None
+    rejected_attempts: list[dict] = []
     for attempt in range(max_retries):
         eff_seed = seed + attempt * 7919
         spec, question = generate_task_spec(family, difficulty, label_mode, eff_seed)
         proof = solve_task(spec, family)
+        occ_roi: Optional[tuple[float, float, float, float]] = None
+        if degradation in (DegradationProfile.OCCLUDED_CROP, DegradationProfile.GLARE_OBSTRUCTED):
+            occ_id, occ_roi = select_decisive_occlusion_target(spec, family, seed=eff_seed)
+            spec.metadata["occluded_target_id"] = occ_id
+            spec.metadata["occlusion_roi"] = list(occ_roi)
+            proof = proof.model_copy(
+                update={
+                    "answer": "CANNOT_DETERMINE",
+                    "choices": (list(proof.choices) + (["CANNOT_DETERMINE"] if proof.choices and "CANNOT_DETERMINE" not in proof.choices else [])),
+                    "proof_steps": [*proof.proof_steps, f"Decisive evidence {occ_id} obscured ({degradation.value}) -> CANNOT_DETERMINE"],
+                }
+            )
 
         png_path = img_dir / f"{task_id}.png"
         svg_path = (svg_dir / f"{task_id}.svg") if emit_svg else None
         spec_path = spec_dir / f"{task_id}.json"
 
         bboxes = render_schematic(spec, png_path, theme=theme, out_svg_path=svg_path)
-        apply_degradation(str(png_path), degradation, seed=eff_seed + 991)
+        apply_degradation(str(png_path), degradation, seed=eff_seed + 991, occlusion_roi=occ_roi)
         spec_path.write_text(spec.model_dump_json(indent=2))
 
         pkg = TaskPackage(
@@ -137,7 +161,27 @@ def build_single_task(
         pkg.quality_audit = validate_task_package(pkg, spec, run_ocr=run_ocr)
         last_pkg = pkg
         if pkg.quality_audit.passed:
+            if rejected_attempts:
+                rej_p = out_dir / "rejected.jsonl"
+                with rej_p.open("a", encoding="utf-8") as fh:
+                    for item in rejected_attempts:
+                        fh.write(json.dumps(item) + "\n")
             return pkg
+        rejected_attempts.append({
+            "task_id": task_id,
+            "attempt": attempt,
+            "seed": eff_seed,
+            "family": family.value,
+            "difficulty": difficulty.value,
+            "degradation": degradation.value,
+            "notes": pkg.quality_audit.notes,
+        })
+
+    if rejected_attempts:
+        rej_p = out_dir / "rejected.jsonl"
+        with rej_p.open("a", encoding="utf-8") as fh:
+            for item in rejected_attempts:
+                fh.write(json.dumps(item) + "\n")
 
     assert last_pkg is not None
     return last_pkg
@@ -216,6 +260,13 @@ def estimate_benchmark_combinations(
         (TaskFamily.WHOLE_SYSTEM, DifficultyTier.EASY): 240,
         (TaskFamily.WHOLE_SYSTEM, DifficultyTier.MEDIUM): 720,
         (TaskFamily.WHOLE_SYSTEM, DifficultyTier.HARD): 1440,
+        (TaskFamily.STATE_PROPAGATION, DifficultyTier.FRONTIER): 8000,
+        (TaskFamily.BRIDGE_VS_JUNCTION, DifficultyTier.FRONTIER): 2048,
+        (TaskFamily.EQUIVALENT_RESISTANCE, DifficultyTier.FRONTIER): 2400,
+        (TaskFamily.FAULT_DIAGNOSIS, DifficultyTier.FRONTIER): 720,
+        (TaskFamily.COUNTERFACTUAL_PAIR, DifficultyTier.FRONTIER): 3600,
+        (TaskFamily.COMPONENT_AUDIT, DifficultyTier.FRONTIER): 1536,
+        (TaskFamily.WHOLE_SYSTEM, DifficultyTier.FRONTIER): 3200,
     }
     struct_total = sum(per_cell_struct.get((f, d), 120) for f in fams for d in diffs)
     visual_total = struct_total * thm_cnt * deg_cnt * lbl_cnt
@@ -269,6 +320,7 @@ def generate_benchmark_dataset(
 
     jobs: list[dict] = []
     partner_links: list[tuple[str, str]] = []
+    inv_families_paired: set[TaskFamily] = set()
     seen_sigs: set[str] = set()
     exhausted_unique = False
     idx = 0
@@ -318,7 +370,9 @@ def generate_benchmark_dataset(
         })
         idx += 1
 
-        if include_invariance_pairs and n < len(fam_pool):
+        is_occluded = deg in (DegradationProfile.OCCLUDED_CROP, DegradationProfile.GLARE_OBSTRUCTED)
+        if include_invariance_pairs and (not is_occluded) and fam not in inv_families_paired:
+            inv_families_paired.add(fam)
             inv_id = f"task_{idx:04d}_{fam.value[:6]}_inv"
             alt_theme = ThemeStyle.KICAD_BLUEPRINT if theme != ThemeStyle.KICAD_BLUEPRINT else ThemeStyle.AGED_PAPER
             jobs.append({
@@ -362,8 +416,48 @@ def generate_benchmark_dataset(
     tasks = [results_by_id[j["task_id"]] for j in jobs]
     for a_id, b_id in partner_links:
         if a_id in results_by_id and b_id in results_by_id:
+            pa = results_by_id[a_id]
+            pb = results_by_id[b_id]
+            if pa.seed != pb.seed or pa.answer != pb.answer:
+                import shutil as _shutil
+                import tempfile as _tempfile
+
+                with _tempfile.TemporaryDirectory() as sync_td:
+                    sync_dir = Path(sync_td)
+                    for try_i in range(4):
+                        cand_seed = pa.seed + try_i * 7919
+                        ca = build_single_task(
+                            a_id, pa.family, pa.difficulty, pa.theme, pa.degradation, pa.label_mode,
+                            cand_seed, sync_dir, run_ocr=run_ocr, emit_svg=bool(pa.svg_path), max_retries=1,
+                        )
+                        cb = build_single_task(
+                            b_id, pb.family, pb.difficulty, pb.theme, pb.degradation, pb.label_mode,
+                            cand_seed, sync_dir, run_ocr=run_ocr, emit_svg=bool(pb.svg_path), max_retries=1,
+                        )
+                        if (ca.quality_audit and ca.quality_audit.passed) and (cb.quality_audit and cb.quality_audit.passed) and ca.answer == cb.answer:
+                            for pkg_w, orig_w in ((ca, pa), (cb, pb)):
+                                if Path(pkg_w.image_path).exists():
+                                    dst_img = out_path / "images" / f"{pkg_w.task_id}.png"
+                                    dst_img.parent.mkdir(parents=True, exist_ok=True)
+                                    _shutil.copy2(pkg_w.image_path, dst_img)
+                                    pkg_w.image_path = str(dst_img)
+                                if Path(pkg_w.spec_path).exists():
+                                    dst_spec = out_path / "specs" / f"{pkg_w.task_id}.json"
+                                    dst_spec.parent.mkdir(parents=True, exist_ok=True)
+                                    _shutil.copy2(pkg_w.spec_path, dst_spec)
+                                    pkg_w.spec_path = str(dst_spec)
+                                if pkg_w.svg_path and Path(pkg_w.svg_path).exists():
+                                    dst_svg = out_path / "svgs" / f"{pkg_w.task_id}.svg"
+                                    dst_svg.parent.mkdir(parents=True, exist_ok=True)
+                                    _shutil.copy2(pkg_w.svg_path, dst_svg)
+                                    pkg_w.svg_path = str(dst_svg)
+                                pkg_w.svg_path = pkg_w.svg_path if orig_w.svg_path else None
+                            results_by_id[a_id] = ca
+                            results_by_id[b_id] = cb
+                            break
             results_by_id[a_id].invariance_partner_id = b_id
             results_by_id[b_id].invariance_partner_id = a_id
+    tasks = [results_by_id[j["task_id"]] for j in jobs]
 
     manifest_jsonl = out_path / "dataset.jsonl"
     portable_lines: list[str] = []
@@ -375,13 +469,19 @@ def generate_benchmark_dataset(
             t_port.svg_path = f"svgs/{Path(t.svg_path).name}"
         portable_lines.append(t_port.model_dump_json())
     manifest_jsonl.write_text("\n".join(portable_lines) + "\n")
+    rej_p = out_path / "rejected.jsonl"
+    rejected_count = len([ln for ln in rej_p.read_text(encoding="utf-8").splitlines() if ln.strip()]) if rej_p.exists() else 0
+    total_attempts = len(tasks) + rejected_count
     summary = {
         "total_tasks": len(tasks),
         "requested_count": count,
         "unique_signatures": len(seen_sigs),
         "capped_at_unique_limit": exhausted_unique,
+        "rejected_candidates": rejected_count,
+        "acceptance_rate": round(len(tasks) / max(1, total_attempts), 4),
         "base_seed": base_seed,
         "dataset_jsonl": "dataset.jsonl",
+        "rejected_jsonl": "rejected.jsonl" if rejected_count else None,
         "lazy_render": lazy_render,
         "materialized_images": sum(1 for t in tasks if (out_path / "images" / Path(t.image_path).name).exists()),
         "families": sorted({t.family.value for t in tasks}),

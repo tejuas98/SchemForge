@@ -1,0 +1,1659 @@
+{
+  "canvas_width": 1280,
+  "canvas_height": 800,
+  "drawing_title": "ARBITRARY PROCEDURAL LOGIC TOPOLOGY",
+  "drawing_number": "SF-ARB-2026241",
+  "revision": "A",
+  "rule_banner": null,
+  "label_mode": "annotated",
+  "components": [
+    {
+      "id": "VCC",
+      "kind": "source",
+      "center": {
+        "x": 75.0,
+        "y": 140.0
+      },
+      "orientation": 0,
+      "ports": {
+        "out": {
+          "x": 101.0,
+          "y": 140.0
+        }
+      },
+      "closed": null,
+      "intact": null,
+      "resistance_ohm": null,
+      "voltage_level": 1,
+      "probe_label": null,
+      "stuck_fault": null,
+      "value_text": "5V",
+      "display_tag": null
+    },
+    {
+      "id": "SW1",
+      "kind": "switch",
+      "center": {
+        "x": 296.0,
+        "y": 125.0
+      },
+      "orientation": 0,
+      "ports": {
+        "in": {
+          "x": 266.0,
+          "y": 125.0
+        },
+        "out": {
+          "x": 326.0,
+          "y": 125.0
+        }
+      },
+      "closed": true,
+      "intact": null,
+      "resistance_ohm": null,
+      "voltage_level": null,
+      "probe_label": null,
+      "stuck_fault": null,
+      "value_text": null,
+      "display_tag": null
+    },
+    {
+      "id": "F1",
+      "kind": "fuse",
+      "center": {
+        "x": 384.2,
+        "y": 125.0
+      },
+      "orientation": 0,
+      "ports": {
+        "in": {
+          "x": 354.2,
+          "y": 125.0
+        },
+        "out": {
+          "x": 414.2,
+          "y": 125.0
+        }
+      },
+      "closed": null,
+      "intact": true,
+      "resistance_ohm": null,
+      "voltage_level": null,
+      "probe_label": null,
+      "stuck_fault": null,
+      "value_text": "2A",
+      "display_tag": null
+    },
+    {
+      "id": "SW2",
+      "kind": "switch",
+      "center": {
+        "x": 296.0,
+        "y": 235.0
+      },
+      "orientation": 0,
+      "ports": {
+        "in": {
+          "x": 266.0,
+          "y": 235.0
+        },
+        "out": {
+          "x": 326.0,
+          "y": 235.0
+        }
+      },
+      "closed": false,
+      "intact": null,
+      "resistance_ohm": null,
+      "voltage_level": null,
+      "probe_label": null,
+      "stuck_fault": null,
+      "value_text": null,
+      "display_tag": null
+    },
+    {
+      "id": "SW3",
+      "kind": "switch",
+      "center": {
+        "x": 296.0,
+        "y": 345.0
+      },
+      "orientation": 0,
+      "ports": {
+        "in": {
+          "x": 266.0,
+          "y": 345.0
+        },
+        "out": {
+          "x": 326.0,
+          "y": 345.0
+        }
+      },
+      "closed": false,
+      "intact": null,
+      "resistance_ohm": null,
+      "voltage_level": null,
+      "probe_label": null,
+      "stuck_fault": null,
+      "value_text": null,
+      "display_tag": null
+    },
+    {
+      "id": "SW4",
+      "kind": "switch",
+      "center": {
+        "x": 296.0,
+        "y": 455.0
+      },
+      "orientation": 0,
+      "ports": {
+        "in": {
+          "x": 266.0,
+          "y": 455.0
+        },
+        "out": {
+          "x": 326.0,
+          "y": 455.0
+        }
+      },
+      "closed": true,
+      "intact": null,
+      "resistance_ohm": null,
+      "voltage_level": null,
+      "probe_label": null,
+      "stuck_fault": null,
+      "value_text": null,
+      "display_tag": null
+    },
+    {
+      "id": "SW5",
+      "kind": "switch",
+      "center": {
+        "x": 296.0,
+        "y": 565.0
+      },
+      "orientation": 0,
+      "ports": {
+        "in": {
+          "x": 266.0,
+          "y": 565.0
+        },
+        "out": {
+          "x": 326.0,
+          "y": 565.0
+        }
+      },
+      "closed": true,
+      "intact": null,
+      "resistance_ohm": null,
+      "voltage_level": null,
+      "probe_label": null,
+      "stuck_fault": null,
+      "value_text": null,
+      "display_tag": null
+    },
+    {
+      "id": "U1",
+      "kind": "gate_nor",
+      "center": {
+        "x": 492.0,
+        "y": 160.0
+      },
+      "orientation": 0,
+      "ports": {
+        "in0": {
+          "x": 454.0,
+          "y": 146.0
+        },
+        "in1": {
+          "x": 454.0,
+          "y": 174.0
+        },
+        "out": {
+          "x": 534.0,
+          "y": 160.0
+        }
+      },
+      "closed": null,
+      "intact": null,
+      "resistance_ohm": null,
+      "voltage_level": null,
+      "probe_label": null,
+      "stuck_fault": null,
+      "value_text": null,
+      "display_tag": null
+    },
+    {
+      "id": "U2",
+      "kind": "gate_and",
+      "center": {
+        "x": 492.0,
+        "y": 347.0
+      },
+      "orientation": 0,
+      "ports": {
+        "in0": {
+          "x": 454.0,
+          "y": 333.0
+        },
+        "in1": {
+          "x": 454.0,
+          "y": 361.0
+        },
+        "out": {
+          "x": 534.0,
+          "y": 347.0
+        }
+      },
+      "closed": null,
+      "intact": null,
+      "resistance_ohm": null,
+      "voltage_level": null,
+      "probe_label": null,
+      "stuck_fault": null,
+      "value_text": null,
+      "display_tag": null
+    },
+    {
+      "id": "U3",
+      "kind": "gate_nor",
+      "center": {
+        "x": 492.0,
+        "y": 534.0
+      },
+      "orientation": 0,
+      "ports": {
+        "in0": {
+          "x": 454.0,
+          "y": 520.0
+        },
+        "in1": {
+          "x": 454.0,
+          "y": 548.0
+        },
+        "out": {
+          "x": 534.0,
+          "y": 534.0
+        }
+      },
+      "closed": null,
+      "intact": null,
+      "resistance_ohm": null,
+      "voltage_level": null,
+      "probe_label": null,
+      "stuck_fault": null,
+      "value_text": null,
+      "display_tag": null
+    },
+    {
+      "id": "U4",
+      "kind": "gate_nor",
+      "center": {
+        "x": 688.0,
+        "y": 160.0
+      },
+      "orientation": 0,
+      "ports": {
+        "in0": {
+          "x": 650.0,
+          "y": 146.0
+        },
+        "in1": {
+          "x": 650.0,
+          "y": 174.0
+        },
+        "out": {
+          "x": 730.0,
+          "y": 160.0
+        }
+      },
+      "closed": null,
+      "intact": null,
+      "resistance_ohm": null,
+      "voltage_level": null,
+      "probe_label": null,
+      "stuck_fault": null,
+      "value_text": null,
+      "display_tag": null
+    },
+    {
+      "id": "U5",
+      "kind": "gate_xor",
+      "center": {
+        "x": 688.0,
+        "y": 347.0
+      },
+      "orientation": 0,
+      "ports": {
+        "in0": {
+          "x": 650.0,
+          "y": 333.0
+        },
+        "in1": {
+          "x": 650.0,
+          "y": 361.0
+        },
+        "out": {
+          "x": 730.0,
+          "y": 347.0
+        }
+      },
+      "closed": null,
+      "intact": null,
+      "resistance_ohm": null,
+      "voltage_level": null,
+      "probe_label": null,
+      "stuck_fault": null,
+      "value_text": null,
+      "display_tag": null
+    },
+    {
+      "id": "U6",
+      "kind": "gate_xor",
+      "center": {
+        "x": 688.0,
+        "y": 534.0
+      },
+      "orientation": 0,
+      "ports": {
+        "in0": {
+          "x": 650.0,
+          "y": 520.0
+        },
+        "in1": {
+          "x": 650.0,
+          "y": 548.0
+        },
+        "out": {
+          "x": 730.0,
+          "y": 534.0
+        }
+      },
+      "closed": null,
+      "intact": null,
+      "resistance_ohm": null,
+      "voltage_level": null,
+      "probe_label": null,
+      "stuck_fault": null,
+      "value_text": null,
+      "display_tag": null
+    },
+    {
+      "id": "U7",
+      "kind": "gate_or",
+      "center": {
+        "x": 884.0,
+        "y": 340.0
+      },
+      "orientation": 0,
+      "ports": {
+        "in0": {
+          "x": 846.0,
+          "y": 326.0
+        },
+        "in1": {
+          "x": 846.0,
+          "y": 354.0
+        },
+        "out": {
+          "x": 926.0,
+          "y": 340.0
+        }
+      },
+      "closed": null,
+      "intact": null,
+      "resistance_ohm": null,
+      "voltage_level": null,
+      "probe_label": null,
+      "stuck_fault": null,
+      "value_text": null,
+      "display_tag": null
+    },
+    {
+      "id": "L1",
+      "kind": "led",
+      "center": {
+        "x": 1095.0,
+        "y": 340.0
+      },
+      "orientation": 0,
+      "ports": {
+        "in": {
+          "x": 1071.0,
+          "y": 340.0
+        },
+        "gnd": {
+          "x": 1119.0,
+          "y": 340.0
+        }
+      },
+      "closed": null,
+      "intact": null,
+      "resistance_ohm": null,
+      "voltage_level": null,
+      "probe_label": null,
+      "stuck_fault": null,
+      "value_text": null,
+      "display_tag": null
+    }
+  ],
+  "nets": [
+    {
+      "net_id": "N_SW1_F1",
+      "points": [
+        {
+          "x": 326.0,
+          "y": 125.0
+        },
+        {
+          "x": 354.2,
+          "y": 125.0
+        }
+      ],
+      "segments": [
+        {
+          "net_id": "N_SW1_F1",
+          "p1": {
+            "x": 326.0,
+            "y": 125.0
+          },
+          "p2": {
+            "x": 354.2,
+            "y": 125.0
+          }
+        }
+      ],
+      "junction_dots": [],
+      "color_hint": null
+    },
+    {
+      "net_id": "NET_VCC",
+      "points": [],
+      "segments": [
+        {
+          "net_id": "NET_VCC",
+          "p1": {
+            "x": 101.0,
+            "y": 140.0
+          },
+          "p2": {
+            "x": 192.9,
+            "y": 140.0
+          }
+        },
+        {
+          "net_id": "NET_VCC",
+          "p1": {
+            "x": 192.9,
+            "y": 140.0
+          },
+          "p2": {
+            "x": 192.9,
+            "y": 565.0
+          }
+        },
+        {
+          "net_id": "NET_VCC",
+          "p1": {
+            "x": 192.9,
+            "y": 125.0
+          },
+          "p2": {
+            "x": 266.0,
+            "y": 125.0
+          }
+        },
+        {
+          "net_id": "NET_VCC",
+          "p1": {
+            "x": 192.9,
+            "y": 235.0
+          },
+          "p2": {
+            "x": 266.0,
+            "y": 235.0
+          }
+        },
+        {
+          "net_id": "NET_VCC",
+          "p1": {
+            "x": 192.9,
+            "y": 345.0
+          },
+          "p2": {
+            "x": 266.0,
+            "y": 345.0
+          }
+        },
+        {
+          "net_id": "NET_VCC",
+          "p1": {
+            "x": 192.9,
+            "y": 455.0
+          },
+          "p2": {
+            "x": 266.0,
+            "y": 455.0
+          }
+        },
+        {
+          "net_id": "NET_VCC",
+          "p1": {
+            "x": 192.9,
+            "y": 565.0
+          },
+          "p2": {
+            "x": 266.0,
+            "y": 565.0
+          }
+        }
+      ],
+      "junction_dots": [
+        {
+          "x": 192.9,
+          "y": 140.0
+        },
+        {
+          "x": 192.9,
+          "y": 235.0
+        },
+        {
+          "x": 192.9,
+          "y": 345.0
+        },
+        {
+          "x": 192.9,
+          "y": 455.0
+        }
+      ],
+      "color_hint": null
+    },
+    {
+      "net_id": "ND_F1_U1_in0",
+      "points": [
+        {
+          "x": 414.2,
+          "y": 125.0
+        },
+        {
+          "x": 428.9,
+          "y": 125.0
+        },
+        {
+          "x": 428.9,
+          "y": 146.0
+        },
+        {
+          "x": 454.0,
+          "y": 146.0
+        }
+      ],
+      "segments": [
+        {
+          "net_id": "ND_F1_U1_in0",
+          "p1": {
+            "x": 414.2,
+            "y": 125.0
+          },
+          "p2": {
+            "x": 428.9,
+            "y": 125.0
+          }
+        },
+        {
+          "net_id": "ND_F1_U1_in0",
+          "p1": {
+            "x": 428.9,
+            "y": 125.0
+          },
+          "p2": {
+            "x": 428.9,
+            "y": 146.0
+          }
+        },
+        {
+          "net_id": "ND_F1_U1_in0",
+          "p1": {
+            "x": 428.9,
+            "y": 146.0
+          },
+          "p2": {
+            "x": 454.0,
+            "y": 146.0
+          }
+        }
+      ],
+      "junction_dots": [],
+      "color_hint": null
+    },
+    {
+      "net_id": "ND_SW3_U1_in1",
+      "points": [
+        {
+          "x": 326.0,
+          "y": 345.0
+        },
+        {
+          "x": 390.0,
+          "y": 345.0
+        },
+        {
+          "x": 390.0,
+          "y": 174.0
+        },
+        {
+          "x": 454.0,
+          "y": 174.0
+        }
+      ],
+      "segments": [
+        {
+          "net_id": "ND_SW3_U1_in1",
+          "p1": {
+            "x": 326.0,
+            "y": 345.0
+          },
+          "p2": {
+            "x": 390.0,
+            "y": 345.0
+          }
+        },
+        {
+          "net_id": "ND_SW3_U1_in1",
+          "p1": {
+            "x": 390.0,
+            "y": 345.0
+          },
+          "p2": {
+            "x": 390.0,
+            "y": 174.0
+          }
+        },
+        {
+          "net_id": "ND_SW3_U1_in1",
+          "p1": {
+            "x": 390.0,
+            "y": 174.0
+          },
+          "p2": {
+            "x": 454.0,
+            "y": 174.0
+          }
+        }
+      ],
+      "junction_dots": [],
+      "color_hint": null
+    },
+    {
+      "net_id": "ND_SW4_U2_in0",
+      "points": [
+        {
+          "x": 326.0,
+          "y": 455.0
+        },
+        {
+          "x": 356.6,
+          "y": 455.0
+        },
+        {
+          "x": 356.6,
+          "y": 333.0
+        },
+        {
+          "x": 454.0,
+          "y": 333.0
+        }
+      ],
+      "segments": [
+        {
+          "net_id": "ND_SW4_U2_in0",
+          "p1": {
+            "x": 326.0,
+            "y": 455.0
+          },
+          "p2": {
+            "x": 356.6,
+            "y": 455.0
+          }
+        },
+        {
+          "net_id": "ND_SW4_U2_in0",
+          "p1": {
+            "x": 356.6,
+            "y": 455.0
+          },
+          "p2": {
+            "x": 356.6,
+            "y": 333.0
+          }
+        },
+        {
+          "net_id": "ND_SW4_U2_in0",
+          "p1": {
+            "x": 356.6,
+            "y": 333.0
+          },
+          "p2": {
+            "x": 454.0,
+            "y": 333.0
+          }
+        }
+      ],
+      "junction_dots": [],
+      "color_hint": null
+    },
+    {
+      "net_id": "ND_SW3_U2_in1",
+      "points": [
+        {
+          "x": 326.0,
+          "y": 345.0
+        },
+        {
+          "x": 391.3,
+          "y": 345.0
+        },
+        {
+          "x": 391.3,
+          "y": 361.0
+        },
+        {
+          "x": 454.0,
+          "y": 361.0
+        }
+      ],
+      "segments": [
+        {
+          "net_id": "ND_SW3_U2_in1",
+          "p1": {
+            "x": 326.0,
+            "y": 345.0
+          },
+          "p2": {
+            "x": 391.3,
+            "y": 345.0
+          }
+        },
+        {
+          "net_id": "ND_SW3_U2_in1",
+          "p1": {
+            "x": 391.3,
+            "y": 345.0
+          },
+          "p2": {
+            "x": 391.3,
+            "y": 361.0
+          }
+        },
+        {
+          "net_id": "ND_SW3_U2_in1",
+          "p1": {
+            "x": 391.3,
+            "y": 361.0
+          },
+          "p2": {
+            "x": 454.0,
+            "y": 361.0
+          }
+        }
+      ],
+      "junction_dots": [],
+      "color_hint": null
+    },
+    {
+      "net_id": "ND_SW4_U3_in0",
+      "points": [
+        {
+          "x": 326.0,
+          "y": 455.0
+        },
+        {
+          "x": 416.7,
+          "y": 455.0
+        },
+        {
+          "x": 416.7,
+          "y": 520.0
+        },
+        {
+          "x": 454.0,
+          "y": 520.0
+        }
+      ],
+      "segments": [
+        {
+          "net_id": "ND_SW4_U3_in0",
+          "p1": {
+            "x": 326.0,
+            "y": 455.0
+          },
+          "p2": {
+            "x": 416.7,
+            "y": 455.0
+          }
+        },
+        {
+          "net_id": "ND_SW4_U3_in0",
+          "p1": {
+            "x": 416.7,
+            "y": 455.0
+          },
+          "p2": {
+            "x": 416.7,
+            "y": 520.0
+          }
+        },
+        {
+          "net_id": "ND_SW4_U3_in0",
+          "p1": {
+            "x": 416.7,
+            "y": 520.0
+          },
+          "p2": {
+            "x": 454.0,
+            "y": 520.0
+          }
+        }
+      ],
+      "junction_dots": [],
+      "color_hint": null
+    },
+    {
+      "net_id": "ND_SW2_U3_in1",
+      "points": [
+        {
+          "x": 326.0,
+          "y": 235.0
+        },
+        {
+          "x": 433.4,
+          "y": 235.0
+        },
+        {
+          "x": 433.4,
+          "y": 548.0
+        },
+        {
+          "x": 454.0,
+          "y": 548.0
+        }
+      ],
+      "segments": [
+        {
+          "net_id": "ND_SW2_U3_in1",
+          "p1": {
+            "x": 326.0,
+            "y": 235.0
+          },
+          "p2": {
+            "x": 433.4,
+            "y": 235.0
+          }
+        },
+        {
+          "net_id": "ND_SW2_U3_in1",
+          "p1": {
+            "x": 433.4,
+            "y": 235.0
+          },
+          "p2": {
+            "x": 433.4,
+            "y": 548.0
+          }
+        },
+        {
+          "net_id": "ND_SW2_U3_in1",
+          "p1": {
+            "x": 433.4,
+            "y": 548.0
+          },
+          "p2": {
+            "x": 454.0,
+            "y": 548.0
+          }
+        }
+      ],
+      "junction_dots": [],
+      "color_hint": null
+    },
+    {
+      "net_id": "ND_U2_U4_in0",
+      "points": [
+        {
+          "x": 534.0,
+          "y": 347.0
+        },
+        {
+          "x": 592.0,
+          "y": 347.0
+        },
+        {
+          "x": 592.0,
+          "y": 146.0
+        },
+        {
+          "x": 650.0,
+          "y": 146.0
+        }
+      ],
+      "segments": [
+        {
+          "net_id": "ND_U2_U4_in0",
+          "p1": {
+            "x": 534.0,
+            "y": 347.0
+          },
+          "p2": {
+            "x": 592.0,
+            "y": 347.0
+          }
+        },
+        {
+          "net_id": "ND_U2_U4_in0",
+          "p1": {
+            "x": 592.0,
+            "y": 347.0
+          },
+          "p2": {
+            "x": 592.0,
+            "y": 146.0
+          }
+        },
+        {
+          "net_id": "ND_U2_U4_in0",
+          "p1": {
+            "x": 592.0,
+            "y": 146.0
+          },
+          "p2": {
+            "x": 650.0,
+            "y": 146.0
+          }
+        }
+      ],
+      "junction_dots": [],
+      "color_hint": null
+    },
+    {
+      "net_id": "ND_U1_U4_in1",
+      "points": [
+        {
+          "x": 534.0,
+          "y": 160.0
+        },
+        {
+          "x": 569.1,
+          "y": 160.0
+        },
+        {
+          "x": 569.1,
+          "y": 174.0
+        },
+        {
+          "x": 650.0,
+          "y": 174.0
+        }
+      ],
+      "segments": [
+        {
+          "net_id": "ND_U1_U4_in1",
+          "p1": {
+            "x": 534.0,
+            "y": 160.0
+          },
+          "p2": {
+            "x": 569.1,
+            "y": 160.0
+          }
+        },
+        {
+          "net_id": "ND_U1_U4_in1",
+          "p1": {
+            "x": 569.1,
+            "y": 160.0
+          },
+          "p2": {
+            "x": 569.1,
+            "y": 174.0
+          }
+        },
+        {
+          "net_id": "ND_U1_U4_in1",
+          "p1": {
+            "x": 569.1,
+            "y": 174.0
+          },
+          "p2": {
+            "x": 650.0,
+            "y": 174.0
+          }
+        }
+      ],
+      "junction_dots": [],
+      "color_hint": null
+    },
+    {
+      "net_id": "ND_U3_U5_in0",
+      "points": [
+        {
+          "x": 534.0,
+          "y": 534.0
+        },
+        {
+          "x": 622.2,
+          "y": 534.0
+        },
+        {
+          "x": 622.2,
+          "y": 333.0
+        },
+        {
+          "x": 650.0,
+          "y": 333.0
+        }
+      ],
+      "segments": [
+        {
+          "net_id": "ND_U3_U5_in0",
+          "p1": {
+            "x": 534.0,
+            "y": 534.0
+          },
+          "p2": {
+            "x": 622.2,
+            "y": 534.0
+          }
+        },
+        {
+          "net_id": "ND_U3_U5_in0",
+          "p1": {
+            "x": 622.2,
+            "y": 534.0
+          },
+          "p2": {
+            "x": 622.2,
+            "y": 333.0
+          }
+        },
+        {
+          "net_id": "ND_U3_U5_in0",
+          "p1": {
+            "x": 622.2,
+            "y": 333.0
+          },
+          "p2": {
+            "x": 650.0,
+            "y": 333.0
+          }
+        }
+      ],
+      "junction_dots": [],
+      "color_hint": null
+    },
+    {
+      "net_id": "ND_U2_U5_in1",
+      "points": [
+        {
+          "x": 534.0,
+          "y": 347.0
+        },
+        {
+          "x": 577.8,
+          "y": 347.0
+        },
+        {
+          "x": 577.8,
+          "y": 361.0
+        },
+        {
+          "x": 650.0,
+          "y": 361.0
+        }
+      ],
+      "segments": [
+        {
+          "net_id": "ND_U2_U5_in1",
+          "p1": {
+            "x": 534.0,
+            "y": 347.0
+          },
+          "p2": {
+            "x": 577.8,
+            "y": 347.0
+          }
+        },
+        {
+          "net_id": "ND_U2_U5_in1",
+          "p1": {
+            "x": 577.8,
+            "y": 347.0
+          },
+          "p2": {
+            "x": 577.8,
+            "y": 361.0
+          }
+        },
+        {
+          "net_id": "ND_U2_U5_in1",
+          "p1": {
+            "x": 577.8,
+            "y": 361.0
+          },
+          "p2": {
+            "x": 650.0,
+            "y": 361.0
+          }
+        }
+      ],
+      "junction_dots": [],
+      "color_hint": null
+    },
+    {
+      "net_id": "ND_U3_U6_in0",
+      "points": [
+        {
+          "x": 534.0,
+          "y": 534.0
+        },
+        {
+          "x": 592.9,
+          "y": 534.0
+        },
+        {
+          "x": 592.9,
+          "y": 520.0
+        },
+        {
+          "x": 650.0,
+          "y": 520.0
+        }
+      ],
+      "segments": [
+        {
+          "net_id": "ND_U3_U6_in0",
+          "p1": {
+            "x": 534.0,
+            "y": 534.0
+          },
+          "p2": {
+            "x": 592.9,
+            "y": 534.0
+          }
+        },
+        {
+          "net_id": "ND_U3_U6_in0",
+          "p1": {
+            "x": 592.9,
+            "y": 534.0
+          },
+          "p2": {
+            "x": 592.9,
+            "y": 520.0
+          }
+        },
+        {
+          "net_id": "ND_U3_U6_in0",
+          "p1": {
+            "x": 592.9,
+            "y": 520.0
+          },
+          "p2": {
+            "x": 650.0,
+            "y": 520.0
+          }
+        }
+      ],
+      "junction_dots": [],
+      "color_hint": null
+    },
+    {
+      "net_id": "ND_U2_U6_in1",
+      "points": [
+        {
+          "x": 534.0,
+          "y": 347.0
+        },
+        {
+          "x": 608.0,
+          "y": 347.0
+        },
+        {
+          "x": 608.0,
+          "y": 548.0
+        },
+        {
+          "x": 650.0,
+          "y": 548.0
+        }
+      ],
+      "segments": [
+        {
+          "net_id": "ND_U2_U6_in1",
+          "p1": {
+            "x": 534.0,
+            "y": 347.0
+          },
+          "p2": {
+            "x": 608.0,
+            "y": 347.0
+          }
+        },
+        {
+          "net_id": "ND_U2_U6_in1",
+          "p1": {
+            "x": 608.0,
+            "y": 347.0
+          },
+          "p2": {
+            "x": 608.0,
+            "y": 548.0
+          }
+        },
+        {
+          "net_id": "ND_U2_U6_in1",
+          "p1": {
+            "x": 608.0,
+            "y": 548.0
+          },
+          "p2": {
+            "x": 650.0,
+            "y": 548.0
+          }
+        }
+      ],
+      "junction_dots": [],
+      "color_hint": null
+    },
+    {
+      "net_id": "ND_U5_U7_in0",
+      "points": [
+        {
+          "x": 730.0,
+          "y": 347.0
+        },
+        {
+          "x": 803.1,
+          "y": 347.0
+        },
+        {
+          "x": 803.1,
+          "y": 326.0
+        },
+        {
+          "x": 846.0,
+          "y": 326.0
+        }
+      ],
+      "segments": [
+        {
+          "net_id": "ND_U5_U7_in0",
+          "p1": {
+            "x": 730.0,
+            "y": 347.0
+          },
+          "p2": {
+            "x": 803.1,
+            "y": 347.0
+          }
+        },
+        {
+          "net_id": "ND_U5_U7_in0",
+          "p1": {
+            "x": 803.1,
+            "y": 347.0
+          },
+          "p2": {
+            "x": 803.1,
+            "y": 326.0
+          }
+        },
+        {
+          "net_id": "ND_U5_U7_in0",
+          "p1": {
+            "x": 803.1,
+            "y": 326.0
+          },
+          "p2": {
+            "x": 846.0,
+            "y": 326.0
+          }
+        }
+      ],
+      "junction_dots": [],
+      "color_hint": null
+    },
+    {
+      "net_id": "ND_U4_U7_in1",
+      "points": [
+        {
+          "x": 730.0,
+          "y": 160.0
+        },
+        {
+          "x": 780.2,
+          "y": 160.0
+        },
+        {
+          "x": 780.2,
+          "y": 354.0
+        },
+        {
+          "x": 846.0,
+          "y": 354.0
+        }
+      ],
+      "segments": [
+        {
+          "net_id": "ND_U4_U7_in1",
+          "p1": {
+            "x": 730.0,
+            "y": 160.0
+          },
+          "p2": {
+            "x": 780.2,
+            "y": 160.0
+          }
+        },
+        {
+          "net_id": "ND_U4_U7_in1",
+          "p1": {
+            "x": 780.2,
+            "y": 160.0
+          },
+          "p2": {
+            "x": 780.2,
+            "y": 354.0
+          }
+        },
+        {
+          "net_id": "ND_U4_U7_in1",
+          "p1": {
+            "x": 780.2,
+            "y": 354.0
+          },
+          "p2": {
+            "x": 846.0,
+            "y": 354.0
+          }
+        }
+      ],
+      "junction_dots": [],
+      "color_hint": null
+    },
+    {
+      "net_id": "ND_OUT_L1",
+      "points": [
+        {
+          "x": 926.0,
+          "y": 340.0
+        },
+        {
+          "x": 1071.0,
+          "y": 340.0
+        }
+      ],
+      "segments": [
+        {
+          "net_id": "ND_OUT_L1",
+          "p1": {
+            "x": 926.0,
+            "y": 340.0
+          },
+          "p2": {
+            "x": 1071.0,
+            "y": 340.0
+          }
+        }
+      ],
+      "junction_dots": [],
+      "color_hint": null
+    }
+  ],
+  "bridges": [
+    {
+      "center": {
+        "x": 356.6,
+        "y": 345.0
+      },
+      "axis": "vertical",
+      "radius": 10.0
+    },
+    {
+      "center": {
+        "x": 390.0,
+        "y": 333.0
+      },
+      "axis": "vertical",
+      "radius": 10.0
+    },
+    {
+      "center": {
+        "x": 390.0,
+        "y": 235.0
+      },
+      "axis": "vertical",
+      "radius": 10.0
+    },
+    {
+      "center": {
+        "x": 433.4,
+        "y": 333.0
+      },
+      "axis": "vertical",
+      "radius": 10.0
+    },
+    {
+      "center": {
+        "x": 433.4,
+        "y": 361.0
+      },
+      "axis": "vertical",
+      "radius": 10.0
+    },
+    {
+      "center": {
+        "x": 433.4,
+        "y": 520.0
+      },
+      "axis": "vertical",
+      "radius": 10.0
+    },
+    {
+      "center": {
+        "x": 592.0,
+        "y": 174.0
+      },
+      "axis": "vertical",
+      "radius": 10.0
+    },
+    {
+      "center": {
+        "x": 608.0,
+        "y": 534.0
+      },
+      "axis": "vertical",
+      "radius": 10.0
+    },
+    {
+      "center": {
+        "x": 622.2,
+        "y": 361.0
+      },
+      "axis": "vertical",
+      "radius": 10.0
+    },
+    {
+      "center": {
+        "x": 622.2,
+        "y": 520.0
+      },
+      "axis": "vertical",
+      "radius": 10.0
+    },
+    {
+      "center": {
+        "x": 608.0,
+        "y": 361.0
+      },
+      "axis": "vertical",
+      "radius": 10.0
+    },
+    {
+      "center": {
+        "x": 608.0,
+        "y": 520.0
+      },
+      "axis": "vertical",
+      "radius": 10.0
+    }
+  ],
+  "connections": [
+    [
+      "VCC",
+      "out",
+      "SW1",
+      "in"
+    ],
+    [
+      "SW1",
+      "out",
+      "F1",
+      "in"
+    ],
+    [
+      "VCC",
+      "out",
+      "SW2",
+      "in"
+    ],
+    [
+      "VCC",
+      "out",
+      "SW3",
+      "in"
+    ],
+    [
+      "VCC",
+      "out",
+      "SW4",
+      "in"
+    ],
+    [
+      "VCC",
+      "out",
+      "SW5",
+      "in"
+    ],
+    [
+      "F1",
+      "out",
+      "U1",
+      "in0"
+    ],
+    [
+      "SW3",
+      "out",
+      "U1",
+      "in1"
+    ],
+    [
+      "SW4",
+      "out",
+      "U2",
+      "in0"
+    ],
+    [
+      "SW3",
+      "out",
+      "U2",
+      "in1"
+    ],
+    [
+      "SW4",
+      "out",
+      "U3",
+      "in0"
+    ],
+    [
+      "SW2",
+      "out",
+      "U3",
+      "in1"
+    ],
+    [
+      "U2",
+      "out",
+      "U4",
+      "in0"
+    ],
+    [
+      "U1",
+      "out",
+      "U4",
+      "in1"
+    ],
+    [
+      "U3",
+      "out",
+      "U5",
+      "in0"
+    ],
+    [
+      "U2",
+      "out",
+      "U5",
+      "in1"
+    ],
+    [
+      "U3",
+      "out",
+      "U6",
+      "in0"
+    ],
+    [
+      "U2",
+      "out",
+      "U6",
+      "in1"
+    ],
+    [
+      "U5",
+      "out",
+      "U7",
+      "in0"
+    ],
+    [
+      "U4",
+      "out",
+      "U7",
+      "in1"
+    ],
+    [
+      "U7",
+      "out",
+      "L1",
+      "in"
+    ]
+  ],
+  "secondary_panel": null,
+  "panel_labels": [
+    "PANEL A: BASELINE",
+    "PANEL B: REVISION"
+  ],
+  "metadata": {
+    "target_led": "L1",
+    "arbitrary_dag": true,
+    "question_variant": "what_if_switch_toggle",
+    "toggle_switch_id": "SW2",
+    "seed": 2026241,
+    "family": "state_propagation",
+    "difficulty": "hard",
+    "occluded_target_id": "SW2",
+    "occlusion_roi": [
+      270.0,
+      213.0,
+      322.0,
+      249.0
+    ]
+  }
+}

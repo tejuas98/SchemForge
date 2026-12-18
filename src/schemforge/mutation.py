@@ -1,13 +1,14 @@
-"""Mutation Testing Harness for Solver & Quality Validator Verification.
+"""Mutation Testing Harness for Solver, Validator & Pixel-Gate Verification.
 
-Directly addresses the Innodata AI Hackathon recommendation:
+Directly addresses the Innodata AI Hackathon verification standard:
   'Mutation testing (proving tests detect deliberately broken implementations)
    is strongly recommended.'
 
-Executes two complementary mutation sweeps:
-  1. Software/Validator Mutant Kill Suite (10 deliberate bugs injected into logic gates,
-     wire bridge handling, fuse checks, resistor math, bbox collision guards, and fault isolation).
-     Proves our verification test suite catches and KILLS 10/10 broken mutants (100% kill rate).
+Executes complementary verification sweeps:
+  1. Software/Validator Mutant Kill Suite (12 AST/solver/bbox mutants + 6 pixel-level,
+     gate-fault & question-leak mutants = 18 planted bugs total). Proves our verification
+     stack catches and KILLS 100% of broken mutants while measuring clean-control
+     false-rejection rate (FRR) across valid renders.
   2. Visual Topological Counterfactual Mutation Audit:
      Verifies minimal 1-edit circuit mutations flip solver answers while visual style
      & scan degradations preserve ground-truth answers cleanly.
@@ -17,19 +18,30 @@ from __future__ import annotations
 
 import copy
 from dataclasses import dataclass
+from pathlib import Path
+import tempfile
 from typing import Callable
 
+import numpy as np
+from PIL import Image, ImageDraw
+
+from schemforge.degradation import apply_degradation
 from schemforge.generator import generate_task_spec
 from schemforge.netlist import (
     BBox,
     ComponentKind,
+    DegradationProfile,
     DifficultyTier,
     LabelMode,
     SchematicSpec,
     TaskFamily,
+    TaskPackage,
+    ThemeStyle,
 )
+from schemforge.renderer import render_schematic
 from schemforge.solver import eval_resistance_tree, solve_logic_network, solve_task
-from schemforge.validator import check_bbox_collisions
+from schemforge.validator import check_bbox_collisions, validate_task_package
+
 
 @dataclass
 class MutantResult:
@@ -38,8 +50,46 @@ class MutantResult:
     killed: bool
     evidence: str
 
+
+def _render_temp_package(
+    spec: SchematicSpec,
+    family: TaskFamily,
+    difficulty: DifficultyTier,
+    seed: int,
+    tmp_dir: Path,
+    tag: str,
+    theme: ThemeStyle = ThemeStyle.IEEE_CLASSIC,
+    degradation: DegradationProfile = DegradationProfile.CLEAN,
+) -> tuple[TaskPackage, SchematicSpec]:
+    proof = solve_task(spec, family)
+    png_p = tmp_dir / f"{tag}.png"
+    spec_p = tmp_dir / f"{tag}.json"
+    bboxes = render_schematic(spec, png_p, theme=theme)
+    if degradation != DegradationProfile.CLEAN:
+        apply_degradation(str(png_p), degradation, seed=seed + 991)
+    spec_p.write_text(spec.model_dump_json())
+    pkg = TaskPackage(
+        task_id=tag,
+        seed=seed,
+        family=family,
+        difficulty=difficulty,
+        theme=theme,
+        degradation=degradation,
+        label_mode=spec.label_mode,
+        question=f"Inspect {tag} schematic carefully.",
+        answer=proof.answer,
+        answer_type=proof.answer_type,
+        choices=proof.choices,
+        image_path=str(png_p),
+        spec_path=str(spec_p),
+        solver_proof=proof,
+        rendered_bboxes=bboxes,
+    )
+    return pkg, spec
+
+
 def run_mutation_suite() -> dict:
-    """Execute all 10 planted software/validation mutants and return crisp evidence report."""
+    """Execute all 18 planted software, pixel-gate & leak mutants plus clean-control FRR."""
     logic_spec, _ = generate_task_spec(TaskFamily.STATE_PROPAGATION, DifficultyTier.HARD, LabelMode.SYMBOL_ONLY, seed=101)
     res_spec, _ = generate_task_spec(TaskFamily.EQUIVALENT_RESISTANCE, DifficultyTier.MEDIUM, LabelMode.SYMBOL_ONLY, seed=202)
     fault_spec, _ = generate_task_spec(TaskFamily.FAULT_DIAGNOSIS, DifficultyTier.MEDIUM, LabelMode.SYMBOL_ONLY, seed=303)
@@ -106,7 +156,6 @@ def run_mutation_suite() -> dict:
     record("M03_IGNORE_BLOWN_FUSE", "Mutant conducts current across blown fuse gaps", m3)
 
     def m4() -> tuple[bool, str]:
-        orig = solve_task(bridge_spec, TaskFamily.BRIDGE_VS_JUNCTION)
         mut = copy.deepcopy(bridge_spec)
         sws = [c for c in mut.components if c.kind == ComponentKind.SWITCH]
         buses = [c for c in mut.components if c.kind == ComponentKind.SOURCE]
@@ -242,12 +291,142 @@ def run_mutation_suite() -> dict:
 
     record("M12_SWITCH_TOGGLE_WHATIF", "Mutant ignores hypothetical switch toggle in single-sheet reasoning", m12)
 
+    clean_checked = 0
+    clean_rejected = 0
+
+    with tempfile.TemporaryDirectory() as tmp_str:
+        tmp_dir = Path(tmp_str)
+
+        # M13: Pixel-level NAND inversion bubble erasure
+        def m13() -> tuple[bool, str]:
+            s_base, _ = generate_task_spec(TaskFamily.STATE_PROPAGATION, DifficultyTier.EASY, LabelMode.SYMBOL_ONLY, seed=11)
+            s_mut = copy.deepcopy(s_base)
+            target_gate = next((c for c in s_mut.components if c.kind in (
+                ComponentKind.GATE_AND, ComponentKind.GATE_OR, ComponentKind.GATE_NAND, ComponentKind.GATE_NOR
+            )), None)
+            assert target_gate is not None
+            target_gate.kind = ComponentKind.GATE_NAND
+            pkg, spec_used = _render_temp_package(s_mut, TaskFamily.STATE_PROPAGATION, DifficultyTier.EASY, 11, tmp_dir, "m13")
+            with Image.open(pkg.image_path) as im:
+                rgb = im.convert("RGB")
+                draw = ImageDraw.Draw(rgb)
+                bx = int(round(target_gate.center.x + 32.0))
+                by = int(round(target_gate.center.y))
+                draw.rectangle([bx - 8, by - 8, bx + 8, by + 8], fill=(255, 255, 255))
+                draw.line([bx - 9, by, bx + 9, by], fill=(9, 19, 38), width=3)
+                rgb.save(pkg.image_path)
+            audit = validate_task_package(pkg, spec_used, run_ocr=False)
+            killed = (not audit.passed) and any("PIXEL_BUBBLE_MISMATCH" in n for n in audit.notes)
+            return killed, f"Pixel gate caught erased {target_gate.id} bubble: {audit.notes}"
+
+        record("M13_PIXEL_ERASE_NAND_BUBBLE", "Pixel mutant erases NAND bubble ring into plain wire stem", m13)
+
+        # M14: Pixel-level open switch air-gap bridged with ink
+        def m14() -> tuple[bool, str]:
+            s_mut = copy.deepcopy(logic_spec)
+            sw_open = next((c for c in s_mut.components if c.kind == ComponentKind.SWITCH and not c.closed), None)
+            if sw_open is None:
+                sw_open = next(c for c in s_mut.components if c.kind == ComponentKind.SWITCH)
+                sw_open.closed = False
+            pkg, spec_used = _render_temp_package(s_mut, TaskFamily.STATE_PROPAGATION, DifficultyTier.HARD, 101, tmp_dir, "m14")
+            with Image.open(pkg.image_path) as im:
+                rgb = im.convert("RGB")
+                draw = ImageDraw.Draw(rgb)
+                cx, cy = int(round(sw_open.center.x)), int(round(sw_open.center.y))
+                draw.line([cx - 18, cy, cx + 18, cy], fill=(9, 19, 38), width=4)
+                rgb.save(pkg.image_path)
+            audit = validate_task_package(pkg, spec_used, run_ocr=False)
+            killed = (not audit.passed) and any("PIXEL_SWITCH_MISMATCH" in n for n in audit.notes)
+            return killed, f"Pixel gate caught bridged open switch {sw_open.id}: {audit.notes}"
+
+        record("M14_PIXEL_BRIDGE_OPEN_SWITCH", "Pixel mutant draws ink across OPEN switch air gap", m14)
+
+        # M15: Pixel-level blown fuse gap welded shut with filament ink
+        def m15() -> tuple[bool, str]:
+            s_mut, _ = generate_task_spec(TaskFamily.WHOLE_SYSTEM, DifficultyTier.EASY, LabelMode.SYMBOL_ONLY, seed=707)
+            fu = next(c for c in s_mut.components if c.kind == ComponentKind.FUSE)
+            fu.intact = False
+            pkg, spec_used = _render_temp_package(s_mut, TaskFamily.WHOLE_SYSTEM, DifficultyTier.EASY, 707, tmp_dir, "m15")
+            with Image.open(pkg.image_path) as im:
+                rgb = im.convert("RGB")
+                draw = ImageDraw.Draw(rgb)
+                cx, cy = int(round(fu.center.x)), int(round(fu.center.y))
+                draw.line([cx - 14, cy, cx + 14, cy], fill=(9, 19, 38), width=4)
+                rgb.save(pkg.image_path)
+            audit = validate_task_package(pkg, spec_used, run_ocr=False)
+            killed = (not audit.passed) and any("PIXEL_FUSE_MISMATCH" in n for n in audit.notes)
+            return killed, f"Pixel gate caught welded blown fuse {fu.id}: {audit.notes}"
+
+        record("M15_PIXEL_WELD_BLOWN_FUSE", "Pixel mutant welds blown fuse discontinuity shut with ink", m15)
+
+        # M16: Pixel-level bridge arc smudged into solid solder dot
+        def m16() -> tuple[bool, str]:
+            assert len(bridge_spec.bridges) > 0
+            br = bridge_spec.bridges[0]
+            pkg, spec_used = _render_temp_package(bridge_spec, TaskFamily.BRIDGE_VS_JUNCTION, DifficultyTier.HARD, 404, tmp_dir, "m16")
+            with Image.open(pkg.image_path) as im:
+                rgb = im.convert("RGB")
+                draw = ImageDraw.Draw(rgb)
+                bx, by = int(round(br.center.x)), int(round(br.center.y))
+                draw.ellipse([bx - 6, by - 6, bx + 6, by + 6], fill=(12, 36, 97))
+                rgb.save(pkg.image_path)
+            audit = validate_task_package(pkg, spec_used, run_ocr=False)
+            killed = (not audit.passed) and any("PIXEL_CROSSING_MISMATCH" in n for n in audit.notes)
+            return killed, f"Pixel gate caught smudged bridge-to-dot crossing: {audit.notes}"
+
+        record("M16_PIXEL_SMUDGE_CROSSING_DOT", "Pixel mutant smudges isolated bridge arc into solder junction dot", m16)
+
+        # M17: Pixel-level outer canvas margin clipping
+        def m17() -> tuple[bool, str]:
+            pkg, spec_used = _render_temp_package(res_spec, TaskFamily.EQUIVALENT_RESISTANCE, DifficultyTier.MEDIUM, 202, tmp_dir, "m17")
+            with Image.open(pkg.image_path) as im:
+                arr = np.asarray(im.convert("RGB"), dtype=np.uint8).copy()
+                arr[0:5, 220:980, :] = np.array([9, 19, 38], dtype=np.uint8)
+                Image.fromarray(arr).save(pkg.image_path)
+            audit = validate_task_package(pkg, spec_used, run_ocr=False)
+            killed = (not audit.passed) and any("TOP_MARGIN_INK_CLIP" in n for n in audit.notes)
+            return killed, f"Pixel gate caught clipped outer border ink: {audit.notes}"
+
+        record("M17_PIXEL_CLIP_MARGIN", "Pixel mutant clips foreground ink across outer canvas margin", m17)
+
+        # M18: Prompt question answer leakage
+        def m18() -> tuple[bool, str]:
+            pkg, spec_used = _render_temp_package(res_spec, TaskFamily.EQUIVALENT_RESISTANCE, DifficultyTier.MEDIUM, 202, tmp_dir, "m18")
+            pkg.question = f"{pkg.question} (EXPECTED ANSWER: {pkg.answer})"
+            audit = validate_task_package(pkg, spec_used, run_ocr=False)
+            killed = (not audit.passed) and audit.question_leak_detected
+            return killed, f"Leakage detector caught answer leak in prompt: {audit.notes}"
+
+        record("M18_QUESTION_ANSWER_LEAK", "Mutant leaks ground-truth answer inside prompt question text", m18)
+
+        # Clean-control false-rejection rate (FRR) across all 7 families + optical scans
+        control_configs = [
+            (TaskFamily.STATE_PROPAGATION, DifficultyTier.MEDIUM, ThemeStyle.IEEE_CLASSIC, DegradationProfile.CLEAN, 701),
+            (TaskFamily.BRIDGE_VS_JUNCTION, DifficultyTier.HARD, ThemeStyle.KICAD_BLUEPRINT, DegradationProfile.MOBILE_PHOTO, 702),
+            (TaskFamily.EQUIVALENT_RESISTANCE, DifficultyTier.MEDIUM, ThemeStyle.AGED_PAPER, DegradationProfile.OFFICE_SCAN, 703),
+            (TaskFamily.FAULT_DIAGNOSIS, DifficultyTier.MEDIUM, ThemeStyle.HIGH_CONTRAST_MONO, DegradationProfile.CLEAN, 704),
+            (TaskFamily.COUNTERFACTUAL_PAIR, DifficultyTier.EASY, ThemeStyle.AGED_PAPER, DegradationProfile.LOW_CONTRAST_FAX, 705),
+            (TaskFamily.COMPONENT_AUDIT, DifficultyTier.HARD, ThemeStyle.IEEE_CLASSIC, DegradationProfile.CLEAN, 706),
+            (TaskFamily.WHOLE_SYSTEM, DifficultyTier.MEDIUM, ThemeStyle.KICAD_BLUEPRINT, DegradationProfile.CLEAN, 707),
+        ]
+        for idx, (cfam, cdiff, cthm, cdeg, cseed) in enumerate(control_configs):
+            cspec, _ = generate_task_spec(cfam, cdiff, LabelMode.SYMBOL_ONLY, seed=cseed)
+            cpkg, _ = _render_temp_package(cspec, cfam, cdiff, cseed, tmp_dir, f"ctrl_{idx}", theme=cthm, degradation=cdeg)
+            caudit = validate_task_package(cpkg, cspec, run_ocr=False)
+            clean_checked += 1
+            if not caudit.passed:
+                clean_rejected += 1
+
     total = len(results)
     killed_count = sum(1 for r in results if r.killed)
+    frr = round(clean_rejected / max(1, clean_checked), 4)
     return {
         "total_mutants": total,
         "mutants_killed": killed_count,
         "mutation_score": round(killed_count / total, 4),
+        "clean_control_checked": clean_checked,
+        "clean_control_false_rejections": clean_rejected,
+        "clean_control_false_rejection_rate": frr,
         "results": [
             {
                 "mutant_id": r.mutant_id,

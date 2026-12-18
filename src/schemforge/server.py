@@ -29,9 +29,15 @@ from pydantic import BaseModel, Field
 
 from schemforge.config import load_settings
 from schemforge.degradation import apply_degradation
-from schemforge.evaluator import evaluate_dataset
+from schemforge.evaluator import (
+    answers_match,
+    evaluate_dataset,
+    is_unscorable_prediction,
+    normalize_answer,
+    run_grader_trust_audit,
+)
 from schemforge.exporters import create_batch_archive
-from schemforge.generator import generate_task_spec
+from schemforge.generator import generate_task_spec, select_decisive_occlusion_target
 from schemforge.ingest import (
     CustomCircuitInput,
     compile_custom_netlist,
@@ -54,8 +60,9 @@ from schemforge.pipeline import (
     estimate_benchmark_combinations,
     generate_benchmark_dataset,
 )
+from schemforge.pixel_gate import inspect_schematic_pixels
 from schemforge.renderer import render_schematic
-from schemforge.validator import validate_dataset
+from schemforge.validator import extract_blind_rois, validate_dataset, verify_pixel_gate_against_spec
 
 cfg = load_settings()
 START_TIME = time.time()
@@ -173,7 +180,21 @@ _BUILTIN_PRESET_INFO = {
         "level_label": "Easy / Med / Hard",
         "summary": "Clean series and parallel resistor networks solving equivalent Ohm calculations.",
     },
+    "frontier_study": {
+        "title": "Frontier + Occlusion Benchmark Study",
+        "topic_label": "All 7 Topics + Safety Abstention",
+        "level_label": "Easy -> Frontier + Occluded",
+        "summary": "Stratified frozen benchmark testing topological stress circuits and occluded CANNOT_DETERMINE abstention.",
+    },
 }
+
+
+class CheckAnswerRequest(BaseModel):
+    task_id: str
+    batch_id: str = "default"
+    prediction: str
+    answer_type: Optional[str] = None
+    ground_truth: Optional[str] = None
 
 _TOPIC_NAMES = {
     "state_propagation": "Switches & Logic Gates",
@@ -219,6 +240,11 @@ def _resolve_batch_dir(batch_id: str) -> Path:
         return cfg.showcase_dir / "sample_dataset"
     if batch_id == "showcase":
         return cfg.showcase_dir / "sample_dataset"
+    if batch_id == "frontier_study":
+        cand = cfg.showcase_dir / "frontier_study"
+        if (cand / "dataset.jsonl").exists():
+            return cand
+        return cfg.artifacts_dir / "frontier_study"
     safe = Path(batch_id).name
     preset_dir = (cfg.showcase_dir / "presets" / safe).resolve()
     if preset_dir.is_relative_to((cfg.showcase_dir / "presets").resolve()) and (preset_dir / "dataset.jsonl").exists():
@@ -267,19 +293,33 @@ def _load_merged_evaluations(rroot: Path) -> list[dict]:
     """Load baseline evaluations merged with any live user/judge evaluation runs."""
     by_key: dict[tuple[str, str], dict] = {}
     for p in sorted(rroot.glob("eval_*.json")):
-        if p.name.startswith("eval_live_"):
+        if p.name.startswith("eval_live_") or p.name.startswith("eval_frontier_"):
             continue
-        data = json.loads(p.read_text())
+        data = json.loads(p.read_text(encoding="utf-8"))
         key = (str(data.get("provider", "")), str(data.get("model_label", "")))
         by_key[key] = data
     if cfg.artifacts_dir.exists():
         live_files = sorted(cfg.artifacts_dir.glob("eval_live_*.json"), key=lambda p: p.stat().st_mtime)
         for p in live_files:
-            data = json.loads(p.read_text())
+            data = json.loads(p.read_text(encoding="utf-8"))
             data["_is_live"] = True
             key = (str(data.get("provider", "")), str(data.get("model_label", "")))
             by_key[key] = data
     return list(by_key.values())
+
+
+def _load_frontier_study_reports() -> list[dict]:
+    """Load frozen stratified frontier + occlusion study JSONs for zero-key replay."""
+    seen: dict[str, dict] = {}
+    for base in (cfg.showcase_dir, cfg.artifacts_dir):
+        if not base.exists():
+            continue
+        for p in sorted(base.glob("eval_frontier_*.json")):
+            data = json.loads(p.read_text(encoding="utf-8"))
+            data["_report_file"] = p.name
+            seen[p.name] = data
+    return list(seen.values())
+
 
 @app.get("/api/overview")
 def overview() -> dict:
@@ -287,14 +327,52 @@ def overview() -> dict:
     rroot = _report_root()
     val_p = rroot / "validation_report.json"
     mut_p = rroot / "mutation_report.json"
+    trust_p = rroot / "trust_audit_report.json"
+    if not trust_p.exists():
+        trust_p = cfg.showcase_dir / "trust_audit_report.json"
     charts_dir = rroot / "charts"
     return {
         "task_count": len(tasks),
         "max_api_batch": cfg.max_api_batch,
-        "validation": json.loads(val_p.read_text()) if val_p.exists() else None,
-        "mutation": json.loads(mut_p.read_text()) if mut_p.exists() else None,
+        "validation": json.loads(val_p.read_text(encoding="utf-8")) if val_p.exists() else None,
+        "mutation": json.loads(mut_p.read_text(encoding="utf-8")) if mut_p.exists() else None,
+        "trust_audit": json.loads(trust_p.read_text(encoding="utf-8")) if trust_p.exists() else None,
         "evaluations": _load_merged_evaluations(rroot),
+        "frontier_evaluations": _load_frontier_study_reports(),
         "charts": sorted([p.name for p in charts_dir.glob("*.png")]) if charts_dir.exists() else [],
+    }
+
+
+@app.get("/api/replay-study")
+def replay_study() -> dict:
+    """Zero-key offline replay payload containing frozen multi-model benchmark studies & cached VLM records."""
+    frontier_reports = _load_frontier_study_reports()
+    cached_reports: list[dict] = []
+    if cfg.showcase_dir.exists():
+        for p in sorted(cfg.showcase_dir.glob("eval_*.json")):
+            if p.name.startswith("eval_frontier_"):
+                continue
+            d = json.loads(p.read_text(encoding="utf-8"))
+            d["_report_file"] = p.name
+            cached_reports.append(d)
+
+    frontier_manifest = None
+    f_dir = cfg.showcase_dir / "frontier_study"
+    if (f_dir / "manifest.json").exists():
+        frontier_manifest = json.loads((f_dir / "manifest.json").read_text(encoding="utf-8"))
+
+    frontier_val = None
+    if (cfg.showcase_dir / "validation_frontier_report.json").exists():
+        frontier_val = json.loads((cfg.showcase_dir / "validation_frontier_report.json").read_text(encoding="utf-8"))
+
+    return {
+        "frontier_study": {
+            "batch_id": "frontier_study",
+            "manifest": frontier_manifest,
+            "validation": frontier_val,
+            "reports": frontier_reports,
+        },
+        "cached_showcase_reports": cached_reports,
     }
 
 @app.get("/api/batches")
@@ -314,6 +392,21 @@ def list_batches() -> list[dict]:
             "source": "builtin",
         })
     p_root = cfg.showcase_dir / "presets"
+    if (cfg.showcase_dir / "frontier_study" / "dataset.jsonl").exists():
+        f_ds = cfg.showcase_dir / "frontier_study" / "dataset.jsonl"
+        f_cnt = sum(1 for ln in f_ds.read_text(encoding="utf-8").splitlines() if ln.strip())
+        info = _BUILTIN_PRESET_INFO["frontier_study"]
+        batches.append({
+            "batch_id": "frontier_study",
+            "title": info["title"],
+            "topic_label": info["topic_label"],
+            "level_label": info["level_label"],
+            "summary": info["summary"],
+            "status": "completed",
+            "count": f_cnt,
+            "source": "builtin",
+            "zip_ready": True,
+        })
     if p_root.exists():
         order = ["starter_easy", "starter_medium", "starter_hard", "logic_gates_focus", "resistors_ohms_lab"]
         dirs_by_name = {d.name: d for d in p_root.iterdir() if d.is_dir() and (d / "dataset.jsonl").exists()}
@@ -478,10 +571,23 @@ def _run_custom_batch_job(batch_id: str, payload: CustomCircuitInput, req: Custo
             _BATCH_JOBS[batch_id]["status"] = "failed"
             _BATCH_JOBS[batch_id]["error"] = str(exc)
 
+def _enforce_public_job_cap(jobs_dict: dict[str, dict], lock: threading.Lock, kind: str) -> None:
+    if os.environ.get("SCHEMFORGE_PROTECT_ENV_KEYS") != "1":
+        return
+    with lock:
+        running = sum(1 for j in jobs_dict.values() if j.get("status") in ("queued", "running"))
+    if running >= 2:
+        raise HTTPException(
+            status_code=429,
+            detail=f"Public deployment already has {running} active {kind} jobs running. Please wait a moment and retry.",
+        )
+
+
 @app.post("/api/batches")
 def create_batch(req: BatchCreateRequest, bg: BackgroundTasks) -> dict:
     if req.count > cfg.max_api_batch:
         raise HTTPException(status_code=400, detail=f"count exceeds max_api_batch={cfg.max_api_batch}")
+    _enforce_public_job_cap(_BATCH_JOBS, _JOB_LOCK, "batch")
     slug = (req.name or f"batch_{req.seed}").replace(" ", "_")
     slug = "".join(ch for ch in slug if ch.isalnum() or ch in ("_", "-"))[:28] or "batch"
     batch_id = f"{slug}_{uuid.uuid4().hex[:6]}"
@@ -504,6 +610,7 @@ def create_batch(req: BatchCreateRequest, bg: BackgroundTasks) -> dict:
 def create_custom_batch(req: CustomBatchRequest, bg: BackgroundTasks) -> dict:
     if req.count > cfg.max_api_batch:
         raise HTTPException(status_code=400, detail=f"count exceeds max_api_batch={cfg.max_api_batch}")
+    _enforce_public_job_cap(_BATCH_JOBS, _JOB_LOCK, "batch")
     try:
         payload = parse_netlist_text(req.text, title=req.title)
     except ValueError as exc:
@@ -656,7 +763,8 @@ def _materialize_lazy_task_asset(task_id: str, batch_id: str) -> Optional[Path]:
         spec, _ = generate_task_spec(target_t.family, target_t.difficulty, target_t.label_mode, target_t.seed)
         spec_p.write_text(spec.model_dump_json())
     render_schematic(spec, img_p, theme=target_t.theme)
-    apply_degradation(str(img_p), target_t.degradation, seed=target_t.seed + 991)
+    occ_roi = tuple(spec.metadata["occlusion_roi"]) if spec.metadata.get("occlusion_roi") else None
+    apply_degradation(str(img_p), target_t.degradation, seed=target_t.seed + 991, occlusion_roi=occ_roi)
     return img_p
 
 @app.get("/api/tasks/{task_id}/image")
@@ -691,6 +799,92 @@ def task_spec(task_id: str, batch_id: str = "default") -> dict:
     if lazy_p and spec_p.exists():
         return json.loads(spec_p.read_text())
     raise HTTPException(status_code=404, detail="Task spec not found")
+
+
+@app.get("/api/tasks/{task_id}/pixel-gate")
+def task_pixel_gate(task_id: str, batch_id: str = "default") -> dict:
+    """Return spec-blind pixel-gate ROI verdicts & overlay coordinates for any schematic."""
+    bdir = _resolve_batch_dir(batch_id)
+    tasks = _load_batch_tasks(batch_id)
+    target_t = next((t for t in tasks if t.task_id == task_id), None)
+
+    img_candidates = [
+        bdir / "images" / f"{task_id}.png",
+        cfg.artifacts_dir / "live_preview" / "images" / f"{task_id}.png",
+        cfg.artifacts_dir / "custom_preview" / "images" / f"{task_id}.png",
+        cfg.showcase_dir / "sample_dataset" / "images" / f"{task_id}.png",
+    ]
+    spec_candidates = [
+        bdir / "specs" / f"{task_id}.json",
+        cfg.artifacts_dir / "live_preview" / "specs" / f"{task_id}.json",
+        cfg.artifacts_dir / "custom_preview" / "specs" / f"{task_id}.json",
+        cfg.showcase_dir / "sample_dataset" / "specs" / f"{task_id}.json",
+    ]
+    img_p = next((p for p in img_candidates if p.exists()), None)
+    spec_p = next((p for p in spec_candidates if p.exists()), None)
+    if img_p is None and target_t is not None:
+        img_p = _materialize_lazy_task_asset(task_id, batch_id)
+        spec_p = bdir / "specs" / f"{task_id}.json"
+
+    if img_p is None or not img_p.exists():
+        raise HTTPException(status_code=404, detail="Task image not found")
+
+    if spec_p is not None and spec_p.exists():
+        spec = SchematicSpec.model_validate_json(spec_p.read_text(encoding="utf-8"))
+    elif target_t is not None:
+        spec, _ = generate_task_spec(target_t.family, target_t.difficulty, target_t.label_mode, target_t.seed)
+        if target_t.degradation in (DegradationProfile.OCCLUDED_CROP, DegradationProfile.GLARE_OBSTRUCTED):
+            occ_id, occ_roi = select_decisive_occlusion_target(spec, target_t.family, seed=target_t.seed)
+            spec.metadata["occluded_target_id"] = occ_id
+            spec.metadata["occlusion_roi"] = list(occ_roi)
+    else:
+        raise HTTPException(status_code=404, detail="Task spec not found")
+
+    bboxes = target_t.rendered_bboxes if target_t else {}
+    blind_geo, _ = extract_blind_rois(spec, bboxes)
+    pg_report = inspect_schematic_pixels(img_p, blind_geo)
+    if target_t is not None:
+        pg_ok, pg_notes = verify_pixel_gate_against_spec(target_t, spec, pg_report)
+    else:
+        pg_ok, pg_notes = pg_report.passed, pg_report.notes
+
+    return {
+        "task_id": task_id,
+        "canvas_width": spec.canvas_width,
+        "canvas_height": spec.canvas_height,
+        "pixel_gate_passed": pg_ok,
+        "contrast_768": pg_report.contrast_768,
+        "deskew_angle_deg": pg_report.deskew_angle_deg,
+        "border_clip_ok": pg_report.border_clip_ok,
+        "rail_leak_ok": pg_report.rail_leak_ok,
+        "occluded_ids": pg_report.occluded_ids,
+        "rois": pg_report.rois_overlay,
+        "notes": pg_notes,
+    }
+
+
+@app.post("/api/check-answer")
+def check_answer(req: CheckAnswerRequest) -> dict:
+    """Grade a live human/judge attempt using the strict adversarial answer normalizer."""
+    gt = req.ground_truth
+    atype = req.answer_type or "binary"
+    if gt is None:
+        tasks = _load_batch_tasks(req.batch_id)
+        t = next((x for x in tasks if x.task_id == req.task_id), None)
+        if t is None:
+            raise HTTPException(status_code=404, detail="Task not found")
+        gt = t.answer
+        atype = t.answer_type
+    norm_pred = normalize_answer(req.prediction, atype)
+    matched = answers_match(norm_pred, gt, atype)
+    unsc = is_unscorable_prediction(req.prediction, norm_pred)
+    return {
+        "task_id": req.task_id,
+        "correct": matched,
+        "normalized_prediction": "" if norm_pred == "__UNSCORABLE__" else norm_pred,
+        "ground_truth": gt,
+        "is_unscorable": unsc,
+    }
 
 @app.get("/api/charts/{filename}")
 def chart_file(filename: str) -> FileResponse:
@@ -1002,6 +1196,7 @@ def evaluate_live(req: LiveEvaluateRequest) -> dict:
 
 @app.post("/api/evaluate-jobs")
 def start_evaluate_job(req: LiveEvaluateRequest, background_tasks: BackgroundTasks) -> dict:
+    _enforce_public_job_cap(_EVAL_JOBS, _EVAL_LOCK, "evaluation")
     bdir = _resolve_batch_dir(req.batch_id)
     ds = bdir / "dataset.jsonl"
     if not ds.exists():
@@ -1084,5 +1279,14 @@ def run_mutations() -> dict:
     rep = run_mutation_suite()
     out_p = cfg.artifacts_dir / "mutation_report.json"
     out_p.parent.mkdir(parents=True, exist_ok=True)
-    out_p.write_text(json.dumps(rep, indent=2))
+    out_p.write_text(json.dumps(rep, indent=2), encoding="utf-8")
+    return rep
+
+
+@app.post("/api/trust-audit")
+def run_trust_audit_endpoint() -> dict:
+    rep = run_grader_trust_audit()
+    out_p = cfg.artifacts_dir / "trust_audit_report.json"
+    out_p.parent.mkdir(parents=True, exist_ok=True)
+    out_p.write_text(json.dumps(rep, indent=2), encoding="utf-8")
     return rep

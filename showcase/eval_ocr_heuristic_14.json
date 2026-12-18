@@ -11,83 +11,143 @@
     "bridge_vs_junction": {
       "total": 2,
       "correct": 2,
-      "accuracy": 1.0
+      "accuracy": 1.0,
+      "wilson_ci_95": {
+        "low": 0.3424,
+        "high": 1.0
+      }
     },
     "component_audit": {
       "total": 2,
       "correct": 1,
-      "accuracy": 0.5
+      "accuracy": 0.5,
+      "wilson_ci_95": {
+        "low": 0.0945,
+        "high": 0.9055
+      }
     },
     "counterfactual_pair": {
       "total": 2,
       "correct": 1,
-      "accuracy": 0.5
+      "accuracy": 0.5,
+      "wilson_ci_95": {
+        "low": 0.0945,
+        "high": 0.9055
+      }
     },
     "equivalent_resistance": {
       "total": 2,
       "correct": 0,
-      "accuracy": 0.0
+      "accuracy": 0.0,
+      "wilson_ci_95": {
+        "low": 0.0,
+        "high": 0.6576
+      }
     },
     "fault_diagnosis": {
       "total": 2,
       "correct": 0,
-      "accuracy": 0.0
+      "accuracy": 0.0,
+      "wilson_ci_95": {
+        "low": 0.0,
+        "high": 0.6576
+      }
     },
     "state_propagation": {
       "total": 2,
       "correct": 1,
-      "accuracy": 0.5
+      "accuracy": 0.5,
+      "wilson_ci_95": {
+        "low": 0.0945,
+        "high": 0.9055
+      }
     },
     "whole_system": {
       "total": 2,
       "correct": 2,
-      "accuracy": 1.0
+      "accuracy": 1.0,
+      "wilson_ci_95": {
+        "low": 0.3424,
+        "high": 1.0
+      }
     }
   },
   "by_difficulty": {
     "hard": {
       "total": 7,
       "correct": 3,
-      "accuracy": 0.4286
+      "accuracy": 0.4286,
+      "wilson_ci_95": {
+        "low": 0.1582,
+        "high": 0.7495
+      }
     },
     "medium": {
       "total": 7,
       "correct": 4,
-      "accuracy": 0.5714
+      "accuracy": 0.5714,
+      "wilson_ci_95": {
+        "low": 0.2505,
+        "high": 0.8418
+      }
     }
   },
   "by_degradation": {
     "clean": {
       "total": 6,
       "correct": 3,
-      "accuracy": 0.5
+      "accuracy": 0.5,
+      "wilson_ci_95": {
+        "low": 0.1876,
+        "high": 0.8124
+      }
     },
     "low_contrast_fax": {
       "total": 4,
       "correct": 3,
-      "accuracy": 0.75
+      "accuracy": 0.75,
+      "wilson_ci_95": {
+        "low": 0.3006,
+        "high": 0.9544
+      }
     },
     "mobile_photo": {
       "total": 2,
       "correct": 1,
-      "accuracy": 0.5
+      "accuracy": 0.5,
+      "wilson_ci_95": {
+        "low": 0.0945,
+        "high": 0.9055
+      }
     },
     "office_scan": {
       "total": 2,
       "correct": 0,
-      "accuracy": 0.0
+      "accuracy": 0.0,
+      "wilson_ci_95": {
+        "low": 0.0,
+        "high": 0.6576
+      }
     }
   },
   "by_label_mode": {
     "annotated": {
       "total": 4,
       "correct": 2,
-      "accuracy": 0.5
+      "accuracy": 0.5,
+      "wilson_ci_95": {
+        "low": 0.15,
+        "high": 0.85
+      }
     },
     "symbol_only": {
       "total": 10,
       "correct": 5,
-      "accuracy": 0.5
+      "accuracy": 0.5,
+      "wilson_ci_95": {
+        "low": 0.2366,
+        "high": 0.7634
+      }
     }
   },
   "invariance_pairs_evaluated": 0,
@@ -107,7 +167,9 @@
       "correct": false,
       "latency_ms": 314.25,
       "invariance_partner_id": null,
-      "error": null
+      "error": null,
+      "error_category": "other_reasoning_error",
+      "is_unscorable": false
     },
     {
       "task_id": "task_0017_fault__med",
@@ -122,7 +184,9 @@
       "correct": false,
       "latency_ms": 288.12,
       "invariance_partner_id": null,
-      "error": null
+      "error": null,
+      "error_category": "other_reasoning_error",
+      "is_unscorable": false
     },
     {
       "task_id": "task_0019_compon_med",
@@ -137,7 +201,9 @@
       "correct": false,
       "latency_ms": 322.45,
       "invariance_partner_id": null,
-      "error": null
+      "error": null,
+      "error_category": "unscorable_format",
+      "is_unscorable": true
     },
     {
       "task_id": "task_0021_state__har",
@@ -152,7 +218,9 @@
       "correct": false,
       "latency_ms": 256.74,
       "invariance_partner_id": null,
-      "error": null
+      "error": null,
+      "error_category": "misread_closed_switch_as_open",
+      "is_unscorable": false
     },
     {
       "task_id": "task_0023_equiva_har",
@@ -167,7 +235,9 @@
       "correct": false,
       "latency_ms": 249.47,
       "invariance_partner_id": null,
-      "error": null
+      "error": null,
+      "error_category": "other_reasoning_error",
+      "is_unscorable": false
     },
     {
       "task_id": "task_0024_fault__har",
@@ -182,7 +252,9 @@
       "correct": false,
       "latency_ms": 317.02,
       "invariance_partner_id": null,
-      "error": null
+      "error": null,
+      "error_category": "other_reasoning_error",
+      "is_unscorable": false
     },
     {
       "task_id": "task_0025_counte_har",
@@ -197,7 +269,9 @@
       "correct": false,
       "latency_ms": 290.74,
       "invariance_partner_id": null,
-      "error": null
+      "error": null,
+      "error_category": "misread_closed_switch_as_open",
+      "is_unscorable": false
     }
   ],
   "records": [
@@ -214,7 +288,8 @@
       "correct": true,
       "latency_ms": 255.56,
       "invariance_partner_id": null,
-      "error": null
+      "error": null,
+      "error_category": null
     },
     {
       "task_id": "task_0015_bridge_med",
@@ -229,7 +304,8 @@
       "correct": true,
       "latency_ms": 340.95,
       "invariance_partner_id": null,
-      "error": null
+      "error": null,
+      "error_category": null
     },
     {
       "task_id": "task_0016_equiva_med",
@@ -244,7 +320,9 @@
       "correct": false,
       "latency_ms": 314.25,
       "invariance_partner_id": null,
-      "error": null
+      "error": null,
+      "error_category": "other_reasoning_error",
+      "is_unscorable": false
     },
     {
       "task_id": "task_0017_fault__med",
@@ -259,7 +337,9 @@
       "correct": false,
       "latency_ms": 288.12,
       "invariance_partner_id": null,
-      "error": null
+      "error": null,
+      "error_category": "other_reasoning_error",
+      "is_unscorable": false
     },
     {
       "task_id": "task_0018_counte_med",
@@ -274,7 +354,8 @@
       "correct": true,
       "latency_ms": 399.08,
       "invariance_partner_id": null,
-      "error": null
+      "error": null,
+      "error_category": null
     },
     {
       "task_id": "task_0019_compon_med",
@@ -289,7 +370,9 @@
       "correct": false,
       "latency_ms": 322.45,
       "invariance_partner_id": null,
-      "error": null
+      "error": null,
+      "error_category": "unscorable_format",
+      "is_unscorable": true
     },
     {
       "task_id": "task_0020_whole__med",
@@ -304,7 +387,8 @@
       "correct": true,
       "latency_ms": 301.15,
       "invariance_partner_id": null,
-      "error": null
+      "error": null,
+      "error_category": null
     },
     {
       "task_id": "task_0021_state__har",
@@ -319,7 +403,9 @@
       "correct": false,
       "latency_ms": 256.74,
       "invariance_partner_id": null,
-      "error": null
+      "error": null,
+      "error_category": "misread_closed_switch_as_open",
+      "is_unscorable": false
     },
     {
       "task_id": "task_0022_bridge_har",
@@ -334,7 +420,8 @@
       "correct": true,
       "latency_ms": 220.24,
       "invariance_partner_id": null,
-      "error": null
+      "error": null,
+      "error_category": null
     },
     {
       "task_id": "task_0023_equiva_har",
@@ -349,7 +436,9 @@
       "correct": false,
       "latency_ms": 249.47,
       "invariance_partner_id": null,
-      "error": null
+      "error": null,
+      "error_category": "other_reasoning_error",
+      "is_unscorable": false
     },
     {
       "task_id": "task_0024_fault__har",
@@ -364,7 +453,9 @@
       "correct": false,
       "latency_ms": 317.02,
       "invariance_partner_id": null,
-      "error": null
+      "error": null,
+      "error_category": "other_reasoning_error",
+      "is_unscorable": false
     },
     {
       "task_id": "task_0025_counte_har",
@@ -379,7 +470,9 @@
       "correct": false,
       "latency_ms": 290.74,
       "invariance_partner_id": null,
-      "error": null
+      "error": null,
+      "error_category": "misread_closed_switch_as_open",
+      "is_unscorable": false
     },
     {
       "task_id": "task_0026_compon_har",
@@ -394,7 +487,8 @@
       "correct": true,
       "latency_ms": 498.07,
       "invariance_partner_id": null,
-      "error": null
+      "error": null,
+      "error_category": null
     },
     {
       "task_id": "task_0027_whole__har",
@@ -409,7 +503,20 @@
       "correct": true,
       "latency_ms": 276.81,
       "invariance_partner_id": null,
-      "error": null
+      "error": null,
+      "error_category": null
     }
-  ]
+  ],
+  "attribution_summary": {
+    "other_reasoning_error": 4,
+    "misread_closed_switch_as_open": 2,
+    "unscorable_format": 1
+  },
+  "correct_count": 7,
+  "unscorable_count": 1,
+  "unscorable_rate": 0.0714,
+  "wilson_ci_95": {
+    "low": 0.268,
+    "high": 0.732
+  }
 }

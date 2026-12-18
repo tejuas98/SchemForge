@@ -1,7 +1,10 @@
 {
-  "total_mutants": 12,
-  "mutants_killed": 12,
+  "total_mutants": 18,
+  "mutants_killed": 18,
   "mutation_score": 1.0,
+  "clean_control_checked": 7,
+  "clean_control_false_rejections": 0,
+  "clean_control_false_rejection_rate": 0.0,
   "results": [
     {
       "mutant_id": "M01_DROP_NAND_BUBBLE",
@@ -74,6 +77,42 @@
       "description": "Mutant ignores hypothetical switch toggle in single-sheet reasoning",
       "killed": true,
       "evidence": "What-if toggle perturbation on SW1 detected: base=ON -> toggled=OFF"
+    },
+    {
+      "mutant_id": "M13_PIXEL_ERASE_NAND_BUBBLE",
+      "description": "Pixel mutant erases NAND bubble ring into plain wire stem",
+      "killed": true,
+      "evidence": "Pixel gate caught erased U1 bubble: ['PIXEL_BUBBLE_MISMATCH:U1:expected=True,got=PLAIN_STEM']"
+    },
+    {
+      "mutant_id": "M14_PIXEL_BRIDGE_OPEN_SWITCH",
+      "description": "Pixel mutant draws ink across OPEN switch air gap",
+      "killed": true,
+      "evidence": "Pixel gate caught bridged open switch SW2: ['PIXEL_SWITCH_MISMATCH:SW2:expected=OPEN,got=DEFECTIVE_BOTH_BLADES']"
+    },
+    {
+      "mutant_id": "M15_PIXEL_WELD_BLOWN_FUSE",
+      "description": "Pixel mutant welds blown fuse discontinuity shut with ink",
+      "killed": true,
+      "evidence": "Pixel gate caught welded blown fuse F1: ['PIXEL_FUSE_MISMATCH:F1:expected=BLOWN,got=INTACT']"
+    },
+    {
+      "mutant_id": "M16_PIXEL_SMUDGE_CROSSING_DOT",
+      "description": "Pixel mutant smudges isolated bridge arc into solder junction dot",
+      "killed": true,
+      "evidence": "Pixel gate caught smudged bridge-to-dot crossing: ['PIXEL_CROSSING_MISMATCH:BR_0:expected=BRIDGE_ARC,got=JUNCTION_DOT']"
+    },
+    {
+      "mutant_id": "M17_PIXEL_CLIP_MARGIN",
+      "description": "Pixel mutant clips foreground ink across outer canvas margin",
+      "killed": true,
+      "evidence": "Pixel gate caught clipped outer border ink: ['TOP_MARGIN_INK_CLIP', 'BOTTOM_MARGIN_INK_CLIP', 'LEFT_MARGIN_INK_CLIP', 'RIGHT_MARGIN_INK_CLIP']"
+    },
+    {
+      "mutant_id": "M18_QUESTION_ANSWER_LEAK",
+      "description": "Mutant leaks ground-truth answer inside prompt question text",
+      "killed": true,
+      "evidence": "Leakage detector caught answer leak in prompt: ['QUESTION_ANSWER_LEAK_DETECTED']"
     }
   ]
 }

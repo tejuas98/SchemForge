@@ -1,0 +1,826 @@
+{
+  "canvas_width": 1280,
+  "canvas_height": 800,
+  "drawing_title": "SERIES-PARALLEL RESISTANCE NETWORK",
+  "drawing_number": "SF-RES-2026632",
+  "revision": "A",
+  "rule_banner": null,
+  "label_mode": "symbol_only",
+  "components": [
+    {
+      "id": "TERM_A",
+      "kind": "test_point",
+      "center": {
+        "x": 85.0,
+        "y": 340.0
+      },
+      "orientation": 0,
+      "ports": {
+        "out": {
+          "x": 105.0,
+          "y": 340.0
+        }
+      },
+      "closed": null,
+      "intact": null,
+      "resistance_ohm": null,
+      "voltage_level": null,
+      "probe_label": null,
+      "stuck_fault": null,
+      "value_text": "A",
+      "display_tag": null
+    },
+    {
+      "id": "TERM_B",
+      "kind": "test_point",
+      "center": {
+        "x": 1150.0,
+        "y": 340.0
+      },
+      "orientation": 0,
+      "ports": {
+        "in": {
+          "x": 1130.0,
+          "y": 340.0
+        }
+      },
+      "closed": null,
+      "intact": null,
+      "resistance_ohm": null,
+      "voltage_level": null,
+      "probe_label": null,
+      "stuck_fault": null,
+      "value_text": "B",
+      "display_tag": null
+    },
+    {
+      "id": "R1",
+      "kind": "resistor",
+      "center": {
+        "x": 265.0,
+        "y": 225.0
+      },
+      "orientation": 0,
+      "ports": {
+        "in": {
+          "x": 231.0,
+          "y": 225.0
+        },
+        "p1": {
+          "x": 231.0,
+          "y": 225.0
+        },
+        "out": {
+          "x": 299.0,
+          "y": 225.0
+        },
+        "p2": {
+          "x": 299.0,
+          "y": 225.0
+        }
+      },
+      "closed": null,
+      "intact": null,
+      "resistance_ohm": 120,
+      "voltage_level": null,
+      "probe_label": null,
+      "stuck_fault": null,
+      "value_text": "120 Ohm",
+      "display_tag": null
+    },
+    {
+      "id": "R2",
+      "kind": "resistor",
+      "center": {
+        "x": 265.0,
+        "y": 455.0
+      },
+      "orientation": 0,
+      "ports": {
+        "in": {
+          "x": 231.0,
+          "y": 455.0
+        },
+        "p1": {
+          "x": 231.0,
+          "y": 455.0
+        },
+        "out": {
+          "x": 299.0,
+          "y": 455.0
+        },
+        "p2": {
+          "x": 299.0,
+          "y": 455.0
+        }
+      },
+      "closed": null,
+      "intact": null,
+      "resistance_ohm": 120,
+      "voltage_level": null,
+      "probe_label": null,
+      "stuck_fault": null,
+      "value_text": "120 Ohm",
+      "display_tag": null
+    },
+    {
+      "id": "R3",
+      "kind": "resistor",
+      "center": {
+        "x": 605.0,
+        "y": 340.0
+      },
+      "orientation": 0,
+      "ports": {
+        "in": {
+          "x": 571.0,
+          "y": 340.0
+        },
+        "p1": {
+          "x": 571.0,
+          "y": 340.0
+        },
+        "out": {
+          "x": 639.0,
+          "y": 340.0
+        },
+        "p2": {
+          "x": 639.0,
+          "y": 340.0
+        }
+      },
+      "closed": null,
+      "intact": null,
+      "resistance_ohm": 80,
+      "voltage_level": null,
+      "probe_label": null,
+      "stuck_fault": null,
+      "value_text": "80 Ohm",
+      "display_tag": null
+    },
+    {
+      "id": "SW1",
+      "kind": "switch",
+      "center": {
+        "x": 865.0,
+        "y": 225.0
+      },
+      "orientation": 0,
+      "ports": {
+        "in": {
+          "x": 835.0,
+          "y": 225.0
+        },
+        "out": {
+          "x": 895.0,
+          "y": 225.0
+        }
+      },
+      "closed": true,
+      "intact": null,
+      "resistance_ohm": null,
+      "voltage_level": null,
+      "probe_label": null,
+      "stuck_fault": null,
+      "value_text": null,
+      "display_tag": null
+    },
+    {
+      "id": "R4",
+      "kind": "resistor",
+      "center": {
+        "x": 967.0,
+        "y": 225.0
+      },
+      "orientation": 0,
+      "ports": {
+        "in": {
+          "x": 933.0,
+          "y": 225.0
+        },
+        "p1": {
+          "x": 933.0,
+          "y": 225.0
+        },
+        "out": {
+          "x": 1001.0,
+          "y": 225.0
+        },
+        "p2": {
+          "x": 1001.0,
+          "y": 225.0
+        }
+      },
+      "closed": null,
+      "intact": null,
+      "resistance_ohm": 200,
+      "voltage_level": null,
+      "probe_label": null,
+      "stuck_fault": null,
+      "value_text": "200 Ohm",
+      "display_tag": null
+    },
+    {
+      "id": "R5",
+      "kind": "resistor",
+      "center": {
+        "x": 915.0,
+        "y": 455.0
+      },
+      "orientation": 0,
+      "ports": {
+        "in": {
+          "x": 881.0,
+          "y": 455.0
+        },
+        "p1": {
+          "x": 881.0,
+          "y": 455.0
+        },
+        "out": {
+          "x": 949.0,
+          "y": 455.0
+        },
+        "p2": {
+          "x": 949.0,
+          "y": 455.0
+        }
+      },
+      "closed": null,
+      "intact": null,
+      "resistance_ohm": 200,
+      "voltage_level": null,
+      "probe_label": null,
+      "stuck_fault": null,
+      "value_text": "200 Ohm",
+      "display_tag": null
+    }
+  ],
+  "nets": [
+    {
+      "net_id": "NP_IN_0",
+      "points": [
+        {
+          "x": 105.0,
+          "y": 340.0
+        },
+        {
+          "x": 140.0,
+          "y": 340.0
+        }
+      ],
+      "segments": [
+        {
+          "net_id": "NP_IN_0",
+          "p1": {
+            "x": 105.0,
+            "y": 340.0
+          },
+          "p2": {
+            "x": 140.0,
+            "y": 340.0
+          }
+        }
+      ],
+      "junction_dots": [],
+      "color_hint": null
+    },
+    {
+      "net_id": "NT_0_1",
+      "points": [
+        {
+          "x": 140.0,
+          "y": 340.0
+        },
+        {
+          "x": 140.0,
+          "y": 225.0
+        },
+        {
+          "x": 231.0,
+          "y": 225.0
+        }
+      ],
+      "segments": [
+        {
+          "net_id": "NT_0_1",
+          "p1": {
+            "x": 140.0,
+            "y": 340.0
+          },
+          "p2": {
+            "x": 140.0,
+            "y": 225.0
+          }
+        },
+        {
+          "net_id": "NT_0_1",
+          "p1": {
+            "x": 140.0,
+            "y": 225.0
+          },
+          "p2": {
+            "x": 231.0,
+            "y": 225.0
+          }
+        }
+      ],
+      "junction_dots": [
+        {
+          "x": 140.0,
+          "y": 340.0
+        }
+      ],
+      "color_hint": null
+    },
+    {
+      "net_id": "NT_0_2",
+      "points": [
+        {
+          "x": 299.0,
+          "y": 225.0
+        },
+        {
+          "x": 390.0,
+          "y": 225.0
+        },
+        {
+          "x": 390.0,
+          "y": 340.0
+        }
+      ],
+      "segments": [
+        {
+          "net_id": "NT_0_2",
+          "p1": {
+            "x": 299.0,
+            "y": 225.0
+          },
+          "p2": {
+            "x": 390.0,
+            "y": 225.0
+          }
+        },
+        {
+          "net_id": "NT_0_2",
+          "p1": {
+            "x": 390.0,
+            "y": 225.0
+          },
+          "p2": {
+            "x": 390.0,
+            "y": 340.0
+          }
+        }
+      ],
+      "junction_dots": [
+        {
+          "x": 390.0,
+          "y": 340.0
+        }
+      ],
+      "color_hint": null
+    },
+    {
+      "net_id": "NB_0_1",
+      "points": [
+        {
+          "x": 140.0,
+          "y": 340.0
+        },
+        {
+          "x": 140.0,
+          "y": 455.0
+        },
+        {
+          "x": 231.0,
+          "y": 455.0
+        }
+      ],
+      "segments": [
+        {
+          "net_id": "NB_0_1",
+          "p1": {
+            "x": 140.0,
+            "y": 340.0
+          },
+          "p2": {
+            "x": 140.0,
+            "y": 455.0
+          }
+        },
+        {
+          "net_id": "NB_0_1",
+          "p1": {
+            "x": 140.0,
+            "y": 455.0
+          },
+          "p2": {
+            "x": 231.0,
+            "y": 455.0
+          }
+        }
+      ],
+      "junction_dots": [],
+      "color_hint": null
+    },
+    {
+      "net_id": "NB_0_2",
+      "points": [
+        {
+          "x": 299.0,
+          "y": 455.0
+        },
+        {
+          "x": 390.0,
+          "y": 455.0
+        },
+        {
+          "x": 390.0,
+          "y": 340.0
+        }
+      ],
+      "segments": [
+        {
+          "net_id": "NB_0_2",
+          "p1": {
+            "x": 299.0,
+            "y": 455.0
+          },
+          "p2": {
+            "x": 390.0,
+            "y": 455.0
+          }
+        },
+        {
+          "net_id": "NB_0_2",
+          "p1": {
+            "x": 390.0,
+            "y": 455.0
+          },
+          "p2": {
+            "x": 390.0,
+            "y": 340.0
+          }
+        }
+      ],
+      "junction_dots": [],
+      "color_hint": null
+    },
+    {
+      "net_id": "NR_1",
+      "points": [
+        {
+          "x": 390.0,
+          "y": 340.0
+        },
+        {
+          "x": 571.0,
+          "y": 340.0
+        }
+      ],
+      "segments": [
+        {
+          "net_id": "NR_1",
+          "p1": {
+            "x": 390.0,
+            "y": 340.0
+          },
+          "p2": {
+            "x": 571.0,
+            "y": 340.0
+          }
+        }
+      ],
+      "junction_dots": [],
+      "color_hint": null
+    },
+    {
+      "net_id": "NP_IN_2",
+      "points": [
+        {
+          "x": 639.0,
+          "y": 340.0
+        },
+        {
+          "x": 790.0,
+          "y": 340.0
+        }
+      ],
+      "segments": [
+        {
+          "net_id": "NP_IN_2",
+          "p1": {
+            "x": 639.0,
+            "y": 340.0
+          },
+          "p2": {
+            "x": 790.0,
+            "y": 340.0
+          }
+        }
+      ],
+      "junction_dots": [],
+      "color_hint": null
+    },
+    {
+      "net_id": "NT_2_1",
+      "points": [
+        {
+          "x": 790.0,
+          "y": 340.0
+        },
+        {
+          "x": 790.0,
+          "y": 225.0
+        },
+        {
+          "x": 835.0,
+          "y": 225.0
+        }
+      ],
+      "segments": [
+        {
+          "net_id": "NT_2_1",
+          "p1": {
+            "x": 790.0,
+            "y": 340.0
+          },
+          "p2": {
+            "x": 790.0,
+            "y": 225.0
+          }
+        },
+        {
+          "net_id": "NT_2_1",
+          "p1": {
+            "x": 790.0,
+            "y": 225.0
+          },
+          "p2": {
+            "x": 835.0,
+            "y": 225.0
+          }
+        }
+      ],
+      "junction_dots": [
+        {
+          "x": 790.0,
+          "y": 340.0
+        }
+      ],
+      "color_hint": null
+    },
+    {
+      "net_id": "NT_2_2",
+      "points": [
+        {
+          "x": 895.0,
+          "y": 225.0
+        },
+        {
+          "x": 933.0,
+          "y": 225.0
+        }
+      ],
+      "segments": [
+        {
+          "net_id": "NT_2_2",
+          "p1": {
+            "x": 895.0,
+            "y": 225.0
+          },
+          "p2": {
+            "x": 933.0,
+            "y": 225.0
+          }
+        }
+      ],
+      "junction_dots": [],
+      "color_hint": null
+    },
+    {
+      "net_id": "NT_2_3",
+      "points": [
+        {
+          "x": 1001.0,
+          "y": 225.0
+        },
+        {
+          "x": 1040.0,
+          "y": 225.0
+        },
+        {
+          "x": 1040.0,
+          "y": 340.0
+        }
+      ],
+      "segments": [
+        {
+          "net_id": "NT_2_3",
+          "p1": {
+            "x": 1001.0,
+            "y": 225.0
+          },
+          "p2": {
+            "x": 1040.0,
+            "y": 225.0
+          }
+        },
+        {
+          "net_id": "NT_2_3",
+          "p1": {
+            "x": 1040.0,
+            "y": 225.0
+          },
+          "p2": {
+            "x": 1040.0,
+            "y": 340.0
+          }
+        }
+      ],
+      "junction_dots": [
+        {
+          "x": 1040.0,
+          "y": 340.0
+        }
+      ],
+      "color_hint": null
+    },
+    {
+      "net_id": "NB_2_1",
+      "points": [
+        {
+          "x": 790.0,
+          "y": 340.0
+        },
+        {
+          "x": 790.0,
+          "y": 455.0
+        },
+        {
+          "x": 881.0,
+          "y": 455.0
+        }
+      ],
+      "segments": [
+        {
+          "net_id": "NB_2_1",
+          "p1": {
+            "x": 790.0,
+            "y": 340.0
+          },
+          "p2": {
+            "x": 790.0,
+            "y": 455.0
+          }
+        },
+        {
+          "net_id": "NB_2_1",
+          "p1": {
+            "x": 790.0,
+            "y": 455.0
+          },
+          "p2": {
+            "x": 881.0,
+            "y": 455.0
+          }
+        }
+      ],
+      "junction_dots": [],
+      "color_hint": null
+    },
+    {
+      "net_id": "NB_2_2",
+      "points": [
+        {
+          "x": 949.0,
+          "y": 455.0
+        },
+        {
+          "x": 1040.0,
+          "y": 455.0
+        },
+        {
+          "x": 1040.0,
+          "y": 340.0
+        }
+      ],
+      "segments": [
+        {
+          "net_id": "NB_2_2",
+          "p1": {
+            "x": 949.0,
+            "y": 455.0
+          },
+          "p2": {
+            "x": 1040.0,
+            "y": 455.0
+          }
+        },
+        {
+          "net_id": "NB_2_2",
+          "p1": {
+            "x": 1040.0,
+            "y": 455.0
+          },
+          "p2": {
+            "x": 1040.0,
+            "y": 340.0
+          }
+        }
+      ],
+      "junction_dots": [],
+      "color_hint": null
+    },
+    {
+      "net_id": "NR_OUT",
+      "points": [
+        {
+          "x": 1040.0,
+          "y": 340.0
+        },
+        {
+          "x": 1130.0,
+          "y": 340.0
+        }
+      ],
+      "segments": [
+        {
+          "net_id": "NR_OUT",
+          "p1": {
+            "x": 1040.0,
+            "y": 340.0
+          },
+          "p2": {
+            "x": 1130.0,
+            "y": 340.0
+          }
+        }
+      ],
+      "junction_dots": [],
+      "color_hint": null
+    }
+  ],
+  "bridges": [],
+  "connections": [],
+  "secondary_panel": null,
+  "panel_labels": [
+    "PANEL A: BASELINE",
+    "PANEL B: REVISION"
+  ],
+  "metadata": {
+    "resistance_tree": {
+      "type": "series",
+      "children": [
+        {
+          "type": "parallel",
+          "children": [
+            {
+              "type": "resistor",
+              "id": "R1",
+              "ohm": 120
+            },
+            {
+              "type": "resistor",
+              "id": "R2",
+              "ohm": 120
+            }
+          ]
+        },
+        {
+          "type": "resistor",
+          "id": "R3",
+          "ohm": 80
+        },
+        {
+          "type": "parallel",
+          "children": [
+            {
+              "type": "resistor",
+              "id": "R4",
+              "ohm": 200,
+              "switch": "SW1"
+            },
+            {
+              "type": "resistor",
+              "id": "R5",
+              "ohm": 200
+            }
+          ]
+        }
+      ]
+    },
+    "expected_fraction": "240",
+    "seed": 2026632,
+    "family": "equivalent_resistance",
+    "difficulty": "medium",
+    "occluded_target_id": "R5",
+    "occlusion_roi": [
+      883.0,
+      429.0,
+      947.0,
+      483.0
+    ]
+  }
+}

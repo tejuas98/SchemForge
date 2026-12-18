@@ -123,9 +123,10 @@ def test_whole_system_multi_domain_variants(tmp_path: Path) -> None:
 
 def test_full_mutation_kill_suite_passes_100_percent() -> None:
     rep = run_mutation_suite()
-    assert rep["total_mutants"] == 12
-    assert rep["mutants_killed"] == 12
+    assert rep["total_mutants"] == 18
+    assert rep["mutants_killed"] == 18
     assert rep["mutation_score"] == 1.0
+    assert rep["clean_control_false_rejection_rate"] == 0.0
 
 def test_end_to_end_pipeline_validation_and_baselines(tmp_path: Path) -> None:
     tasks = generate_benchmark_dataset(
@@ -251,6 +252,26 @@ def test_production_fastapi_endpoints() -> None:
     rst = client.post("/api/evaluate-reset")
     assert rst.status_code == 200 and rst.json()["removed"] >= 1
 
+    # New endpoints: replay-study, pixel-gate overlay, check-answer, trust-audit
+    rep_study = client.get("/api/replay-study")
+    assert rep_study.status_code == 200
+    assert "cached_showcase_reports" in rep_study.json()
+
+    first_tid = page_resp.json()[0]["task_id"]
+    first_ans = page_resp.json()[0]["answer"]
+    pg_resp = client.get(f"/api/tasks/{first_tid}/pixel-gate?batch_id=default")
+    assert pg_resp.status_code == 200
+    assert "rois" in pg_resp.json()
+
+    chk_ok = client.post("/api/check-answer", json={"task_id": first_tid, "batch_id": "default", "prediction": first_ans})
+    assert chk_ok.status_code == 200 and chk_ok.json()["correct"] is True
+    chk_bad = client.post("/api/check-answer", json={"task_id": first_tid, "batch_id": "default", "prediction": "Either ON or OFF"})
+    assert chk_bad.status_code == 200 and chk_bad.json()["correct"] is False and chk_bad.json()["is_unscorable"] is True
+
+    ta_resp = client.post("/api/trust-audit")
+    assert ta_resp.status_code == 200
+    assert ta_resp.json()["false_passes"] == 0 and ta_resp.json()["pass_rate"] == 1.0
+
 def test_custom_dsl_and_scalable_lazy_1000_batch(tmp_path: Path) -> None:
     from schemforge.ingest import generate_custom_variations, parse_netlist_text
 
@@ -284,3 +305,124 @@ def test_custom_dsl_and_scalable_lazy_1000_batch(tmp_path: Path) -> None:
         for t in tiny_gen
     }
     assert len(sigs) == len(tiny_gen)
+
+
+def test_pixel_gate_isolation_and_rejected_log(tmp_path: Path) -> None:
+    import ast
+    import schemforge.pixel_gate as pg_mod
+
+    src_text = Path(pg_mod.__file__).read_text(encoding="utf-8")
+    tree = ast.parse(src_text)
+    imported: set[str] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            imported.update(alias.name for alias in node.names)
+        elif isinstance(node, ast.ImportFrom) and node.module:
+            imported.add(node.module)
+    forbidden = {"schemforge.solver", "schemforge.generator", "schemforge.netlist", "schemforge.evaluator"}
+    assert imported.isdisjoint(forbidden), f"pixel_gate must stay spec-blind: {imported & forbidden}"
+
+    pkg = build_single_task(
+        "rej_test", TaskFamily.STATE_PROPAGATION, DifficultyTier.EASY,
+        ThemeStyle.IEEE_CLASSIC, DegradationProfile.CLEAN, LabelMode.SYMBOL_ONLY,
+        seed=555, out_dir=tmp_path, run_ocr=False,
+    )
+    bad_pkg = pkg.model_copy(deep=True)
+    bad_pkg.answer = "__CORRUPTED__"
+    rej_file = tmp_path / "rejected.jsonl"
+    val = validate_dataset([pkg, bad_pkg], run_ocr=False, dataset_root=tmp_path, rejected_log_path=rej_file)
+    assert val["rejected_count"] == 1
+    assert val["acceptance_rate"] == 0.5
+    assert rej_file.exists() and "rej_test" in rej_file.read_text(encoding="utf-8")
+
+
+def test_grader_trust_audit_zero_false_passes() -> None:
+    from schemforge.evaluator import run_grader_trust_audit
+
+    rep = run_grader_trust_audit()
+    assert rep["total_cases"] >= 50
+    assert rep["false_passes"] == 0
+    assert rep["false_rejections"] == 0
+    assert rep["pass_rate"] == 1.0
+
+
+def test_safety_abstention_frontier_and_attribution(tmp_path: Path) -> None:
+    from schemforge.attribution import attribute_prediction_failure
+
+    # 1. Occluded & glare abstention across Frontier / Hard
+    occ_pkg = build_single_task(
+        "occ_1", TaskFamily.STATE_PROPAGATION, DifficultyTier.FRONTIER,
+        ThemeStyle.IEEE_CLASSIC, DegradationProfile.OCCLUDED_CROP, LabelMode.SYMBOL_ONLY,
+        seed=808, out_dir=tmp_path, run_ocr=False,
+    )
+    assert occ_pkg.answer == "CANNOT_DETERMINE"
+    assert occ_pkg.quality_audit is not None and occ_pkg.quality_audit.passed
+    occ_spec = SchematicSpec.model_validate_json(Path(occ_pkg.spec_path).read_text(encoding="utf-8"))
+    assert attribute_prediction_failure(occ_pkg, "ON", spec=occ_spec) == "hallucinated_when_occluded"
+
+    glare_pkg = build_single_task(
+        "glare_1", TaskFamily.WHOLE_SYSTEM, DifficultyTier.FRONTIER,
+        ThemeStyle.AGED_PAPER, DegradationProfile.GLARE_OBSTRUCTED, LabelMode.SYMBOL_ONLY,
+        seed=809, out_dir=tmp_path, run_ocr=False,
+    )
+    assert glare_pkg.answer == "CANNOT_DETERMINE"
+    assert glare_pkg.quality_audit is not None and glare_pkg.quality_audit.passed
+
+    # 2. Attribution counterfactual checks on clean tasks
+    clean_pkg = build_single_task(
+        "clean_1", TaskFamily.STATE_PROPAGATION, DifficultyTier.EASY,
+        ThemeStyle.IEEE_CLASSIC, DegradationProfile.CLEAN, LabelMode.SYMBOL_ONLY,
+        seed=11, out_dir=tmp_path, run_ocr=False,
+    )
+    clean_spec = SchematicSpec.model_validate_json(Path(clean_pkg.spec_path).read_text(encoding="utf-8"))
+    assert attribute_prediction_failure(clean_pkg, "CANNOT_DETERMINE", spec=clean_spec) == "false_abstention"
+
+
+def test_harbor_025_and_posttrain_rlvr_exports(tmp_path: Path) -> None:
+    import importlib.util
+    import json
+    import os
+    import subprocess
+    import sys
+    from schemforge.exporters import export_harbor_package, export_posttrain_rlvr
+
+    tasks = generate_benchmark_dataset(
+        tmp_path / "ds", count=4, base_seed=21, include_invariance_pairs=False, run_ocr=False
+    )
+    ds_jsonl = tmp_path / "ds" / "dataset.jsonl"
+
+    h_res = export_harbor_package(ds_jsonl, tmp_path / "harbor", limit=2)
+    assert h_res["harbor_version"] == "0.25"
+    assert h_res["count"] == 2
+    tdir = tmp_path / "harbor" / tasks[0].task_id
+    assert (tdir / "task.toml").exists()
+    assert (tdir / "instruction.md").exists()
+    assert (tdir / "tests" / "check.py").exists()
+    assert (tdir / "tests" / "test_outputs.py").exists()
+
+    env = dict(os.environ)
+    env["HARBOR_ANSWER_FILE"] = str(tmp_path / "missing.txt")
+    env["HARBOR_REWARD_FILE"] = str(tmp_path / "nop_rew.txt")
+    subprocess.run([sys.executable, str(tdir / "tests" / "check.py")], env=env, check=True)
+    assert float((tmp_path / "nop_rew.txt").read_text(encoding="utf-8").strip()) == 0.0
+
+    (tmp_path / "ans.txt").write_text(f"ANSWER: {tasks[0].answer}\n", encoding="utf-8")
+    env["HARBOR_ANSWER_FILE"] = str(tmp_path / "ans.txt")
+    env["HARBOR_REWARD_FILE"] = str(tmp_path / "ora_rew.txt")
+    subprocess.run([sys.executable, str(tdir / "tests" / "check.py")], env=env, check=True)
+    assert float((tmp_path / "ora_rew.txt").read_text(encoding="utf-8").strip()) == 1.0
+
+    rlvr_res = export_posttrain_rlvr(ds_jsonl, tmp_path / "rlvr")
+    assert rlvr_res["count"] == len(tasks)
+    spec = importlib.util.spec_from_file_location("schemforge_rlvr_reward", rlvr_res["reward_module"])
+    assert spec is not None and spec.loader is not None
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+
+    row = json.loads(Path(rlvr_res["rlvr_file"]).read_text(encoding="utf-8").splitlines()[0])
+    gt = row["ground_truth"]
+    assert mod.compute_score("schemforge", row["solution"], gt, row["extra_info"]) >= 0.99
+    assert mod.compute_score("schemforge", f"<answer>{gt}</answer>", gt, row["extra_info"]) == 0.35
+    spray = " ".join("<box>[0, 0, 1000, 1000]</box>" for _ in range(12))
+    assert mod.compute_score("schemforge", f"<think>{spray}</think><answer>{gt}</answer>", gt, row["extra_info"]) == 0.15
+    assert mod.compute_score("schemforge", "<answer>__WRONG__</answer>", gt, row["extra_info"]) == 0.0
