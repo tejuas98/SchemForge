@@ -71,21 +71,69 @@ Seeded visual circuit generator, exact mathematical solver, and Vision AI benchm
 
 ---
 
-## Architecture & Pipeline
+## Architecture & End-to-End Implementation (Circuit Data to Research)
 
-SchemForge computes ground-truth answers independently before drawing pixels so visual reasoning checks cannot shortcut via guessed labels:
+SchemForge decouples **ground-truth synthesis**, **CAD pixel rendering**, and **visual pixel verification** into isolated stages so multimodal models cannot shortcut via printed labels or generator metadata:
+
+```mermaid
+flowchart TD
+    S["Seed + 6-Axis Config (Family, Difficulty, Theme, Scan, LabelMode)"] --> GEN["generator.py / ingest.py -> Formal SchematicSpec AST"]
+    GEN --> SOL["solver.py: Exact Logic, BFS, Rational Ohms, Whole-System, Single-Fault"]
+    SOL --> PRF["SolverProof (Answer + Step-by-Step Proof) & Occlusion Override (CANNOT_DETERMINE)"]
+
+    GEN --> REN["renderer.py: IEEE/IEC Vector Canvas (1280x800 / Dual 1600x760) + rendered_bboxes"]
+    REN --> DEG["degradation.py: Clean, Office Scan, Mobile Photo, Fax, Occluded Crop, Glare"]
+
+    DEG --> PG["pixel_gate.py (Spec-Blind PNG Only): Deskew, Switch Gaps, Fuse Breaks, Gate Bubbles, Bridges vs Dots, 768px Clips"]
+    PRF --> VAL["validator.py: Zero BBox Collisions, WCAG Contrast, OCR Recall, Leak Check & Balance Entropy"]
+    PG --> VAL
+
+    VAL -->|Quarantined| REJ["rejected.jsonl (Transparent Yield Loss Log)"]
+    VAL -->|Verified TaskPackage| EV["evaluator.py: VLM + Oracle + OCR + Blind Random (Wilson CIs, pass@1 vs pass^k)"]
+    EV --> ATT["attribution.py: Counterfactual Error Taxonomy (Bubble Drop, Shorted Bridge, Occluded Hallucination)"]
+    EV --> EXP["exporters.py: Harbor 0.25 (nop=0.0 / oracle=1.0), Grounded <box> RLVR/SFT/DPO, HF, OpenAI Evals"]
+    ATT --> PLT["analytics.py + server.py: 5 Diagnostic Charts & Zero-Key Studio Replay"]
+```
+
+### Data-to-Research Technical Pipeline
+
+#### Stage 1 — Formal Circuit Data (`netlist.py`, `generator.py`, `ingest.py`)
+- Every task originates as a typed Pydantic v2 [`SchematicSpec`](src/schemforge/netlist.py) containing explicit `Component` coordinates/ports (`SOURCE`, `GND`, `SWITCH`, `FUSE`, `RESISTOR`, `LED`, `GATE_*`, `PROBE`, `TEST_POINT`), orthogonal `WireNet` segments + `junction_dots`, automatically computed non-shorting `BridgeJump` arcs (`compute_wire_topology`), explicit edge tuples `(comp_a, port_a, comp_b, port_b)`, optional `secondary_panel` (twin circuits with 1 surgical delta), and `DifficultyTier.FRONTIER` high-density stress graphs.
+- User circuits can also be compiled directly from JSON or Arrow DSL (`VCC1(12V) -> SW1(CLOSED) -> U1(AND) -> L1`) in [`ingest.py`](src/schemforge/ingest.py) into up to `25,000` variations (`lazy_render` mode).
+- `pipeline.py` pairs non-occluded tasks across CAD styles and `MOBILE_PHOTO` (`invariance_partner_id`) while deduplicating structural signatures.
+
+#### Stage 2 — First-Principles Formal Solvers (`solver.py`)
+- **Zero VLM Circularity:** Ground truth is computed solely from the formal netlist before drawing pixels:
+  - **Digital Logic (`solve_logic_network`):** Memoized recursive DAG propagation with cycle guards, fault injection (`OPEN`, `STUCK_HIGH`, `STUCK_LOW`, `INVERT_BUBBLE`), and hypothetical `switch_toggle_override` queries.
+  - **Conductivity BFS (`solve_conductivity_graph`):** Reachability over closed switches, intact fuses, and solder dots while strictly isolating orthogonal `BridgeJump` crossings.
+  - **Exact Rational Impedance & Ohm's Law (`eval_resistance_tree`):** Recursive Series/Parallel network reduction via Python `fractions.Fraction` (`Ohm` and powered `mA` currents with zero float accumulation error).
+  - **Whole-System & Fault Isolation (`solve_whole_system`, `solve_fault_diagnosis`):** Couples logic interlock gates to analog resistor load banks (`0 mA` when disabled) and enforces unique single-fault identifiability (`len(matching) == 1`) against visible bench probes (`TP1..TP3`).
+
+#### Stage 3 — Vector CAD Rendering, Capture Effects & Safety Occlusion (`renderer.py`, `degradation.py`)
+- [`renderer.py`](src/schemforge/renderer.py) renders single panels (`1280x800`) or side-by-side panels (`1600x760`, `scale=0.62`) with alphanumeric border zones (`A–D`, `1–6`), `16px`-guttered `rule_banner` + title block, exporting PNG/SVG and exact component/label `rendered_bboxes`.
+- [`degradation.py`](src/schemforge/degradation.py) applies seeded physical capture degradations (`OFFICE_SCAN`, `MOBILE_PHOTO` tilt/blur/vignette, `LOW_CONTRAST_FAX` crease shadows) plus evidence obstruction (`OCCLUDED_CROP` matte patch/crop and `GLARE_OBSTRUCTED` specular bloom centered on `select_decisive_occlusion_target`). When decisive visual pixels are obscured, expected ground truth flips to `CANNOT_DETERMINE`.
+
+#### Stage 4 — Spec-Blind Pixel Verification, `18` Mutants & `56`-Case Trust Audit (`pixel_gate.py`, `validator.py`, `mutation.py`)
+- **Import-Isolated Pixel-Gate (`pixel_gate.py`):** Imports zero symbols from `solver.py` or `generator.py`. Deskews scans via horizontal frame borders (`±3.5°`) and verifies raw PNG pixel physics: horizontal air-gap vs blade stroke on switches, filament discontinuities on fuses, ring ink + hollow paper core on `NAND`/`NOR`/`NOT` bubbles, radial dot density (`diag_fill >= 0.80`) vs semicircular right bridge arcs (`< 0.80`), rail isolation gaps, and downscaled `768px` Lanczos contrast + margin clip guards. Rejected candidates are logged to `rejected.jsonl`.
+- **Self-Verification Guardrails:** [`mutation.py`](src/schemforge/mutation.py) injects `18` AST, BBox, pixel-level (`M13`–`M17`), and prompt-leak (`M18`) faults (**`18/18` = `100.0%` killed**, **`0.0%` clean-control FRR**), while `run_grader_trust_audit` tests `56` hedged/contradictory/truncated strings (**`56/56` passed**, **`0` false passes**, **`31` unscorable traps separated** via `unscorable_count`).
+
+#### Stage 5 — Research Benchmarking, Counterfactual Attribution & RLVR (`evaluator.py`, `attribution.py`, `exporters.py`, `analytics.py`)
 
 ```mermaid
 flowchart LR
-    A["Seed & Parameters"] --> B["Formal Netlist AST"]
-    B --> C["Exact Circuit Solvers"]
-    C --> D["Verified Answer & Proof"]
-    B --> E["IEEE Schematic Renderer"]
-    E --> F["Optical & Occlusion Profiles"]
-    F --> G["6-Gate + Pixel-Gate QA"]
-    D --> H["Audited Task & RLVR/Harbor Pack"]
-    G --> H
+    T["Audited Frontier + Occlusion Suite (147 Tasks / 7 Families)"] --> BASE["Deterministic Baselines (Oracle 100%, Blind Random, OCR Heuristic)"]
+    T --> VLM["Multi-Model VLMs (repeats=3 -> pass@1 vs pass^k, 95% Wilson CI)"]
+    VLM --> NORM["Trust-Audited Normalizer (Unscorable vs Wrong vs Abstention)"]
+    BASE --> ATTR["attribution.py: Counterfactual Hypothesis Solver Re-Runs"]
+    NORM --> ATTR
+    ATTR --> FIG["analytics.py: 5 Research Charts + Zero-Key Web Replay"]
+    T --> HB["Harbor 0.25 Tasks (nop=0.0, oracle=1.0)"]
+    T --> RL["Post-Train RLVR / SFT / DPO + IoU-Gated Reward Verifier"]
 ```
+
+- **Counterfactual Error Attribution (`attribution.py`):** Re-runs deterministic solvers on every incorrect response to diagnose *why* a model failed (`ignored_nand_nor_bubble`, `ignored_open_switch`, `ignored_blown_fuse`, `ignored_logic_interlock_gate`, `shorted_bridge_as_junction`, `missed_junction_dot`, `series_instead_of_parallel`, `read_panel_a_instead_of_b`, `hallucinated_when_occluded`, `false_abstention`, `unscorable_format`).
+- **Empirical Findings (`showcase/charts/`):** Single-domain accuracy hides multi-stage brittleness — cached Gemini 3.1 Flash-Lite achieved `100%` on 6 `easy` pairs but dropped to `0/2` on `whole_system` (`ignored_logic_interlock_gate`), Gemini 3.5 Flash-Lite missed open switch blades and `NOR -> OR` bubbles on `hard`/`office_scan` sheets, OpenRouter Nemotron lost `5/14` responses to `unscorable_format`, and Qwen2.5-VL-3B dropped `9` `ignored_nand_nor_bubble` cases on the 35-task showcase.
+- **RLVR & Agentic Post-Training (`exporters.py`):** `export_harbor_package` creates standard Harbor `0.25` environments (`task.toml`, `instruction.md`, `tests/check.py` / `test_outputs.py`), while `export_posttrain_rlvr` writes `<box>[x1, y1, x2, y2]</box>` (`0–1000` scale) CoT traces and standalone `schemforge_rlvr_reward.py` (`1.0` IoU-grounded, `0.35` ungrounded guess, `0.15` box-spray/giant-box, `0.0` wrong).
 
 ### Core Modules ([`src/schemforge/`](src/schemforge/))
 
